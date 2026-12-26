@@ -574,3 +574,6 @@ dialog#dlg { overflow-x: hidden; }
 .tname .tl-img { height: 20px; max-width: 64px; }
 .tl-title .tl-img { height: .75em; max-width: 3.2em; }
 .f-main .tl-img { height: 16px; max-width: 52px; }
+/* имя команды: на телефоне — сокращение */
+.n-short { display: none; }
+@media (max-width: 600px) { .n-full { display: none; } .n-short { display: inline; } }
