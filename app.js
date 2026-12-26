@@ -363,7 +363,7 @@ const statTiles = (st, extra = '') => `<div class="tiles">${extra}
 const timeline = items => `<div class="tl-row">${items.map(i => `<div class="tl-item${i.sel ? ' sel' : ''}${i.empty ? ' empty' : ''}"${i.at && i.at !== NEXT ? ` data-at="${esc(i.at)}" data-go-season="${esc(i.at)}"${tipAttr([i.at === cur ? 'Выбранный сезон' : 'Показать этот сезон'])}` : ''} style="--c:${i.color || 'var(--line-off)'}">
   <span class="tl-top">${i.top}</span><span class="tl-main">${i.main}</span><span class="tl-sub">${i.sub || '&nbsp;'}</span></div>`).join('')}</div>`;
 
-let champ = null, DATA, V, cur = null, tab = null, charts = [], dcharts = [], picked = new Map(), hideEmpty = true, pilotsMode = 'cards', chartersMode = 'grid';
+let champ = null, DATA, V, cur = null, tab = null, charts = [], dcharts = [], picked = new Map(), hideEmpty = true, pilotsMode = 'cards';
 
 // ---------- таблицы: сортировка и максимум колонки ----------
 const cellVal = td => td ? (td.dataset.v ?? td.textContent.trim()) : '';
@@ -1034,9 +1034,8 @@ function viewCharters() {
   const rows = nums.map(n => ({ n, es: entries.filter(e => e.num === n) }))
     .filter(r => !hideEmpty || r.es.some(e => e.driver && cols.some(c => e.on[c])));
   const champs = Object.fromEntries(seasons.filter(s => !s.live).map(s => [s.date, s.champs]));
-  const cls = c => cur === 'all' ? '' : c === cur ? 'sel' : 'dim';
-  const seg = `<div class="seg"><button data-mode="grid" aria-pressed="${chartersMode === 'grid'}">Матрица</button><button data-mode="brief" aria-pressed="${chartersMode === 'brief'}">Кратко</button></div>`;
-  if (chartersMode === 'brief') {
+  // все сезоны — матрица, конкретный — карточки команд
+  if (cur !== 'all' && charterDates.length) {
     // выбранный сезон, иначе последний
     const at = charterDates.includes(cur) ? cur : charterDates.at(-1);
     // производители → команды → все номера команды; занят — если в этом сезоне на нём есть пилот
@@ -1045,17 +1044,12 @@ function viewCharters() {
     const pilotOf = (es, n) => es.find(e => e.num === n && e.on[at] && e.driver)?.driver;
     const numsOf = es => [...new Set(es.map(e => e.num))];
     const carTag = (es, n) => `<span class="car" style="--c:${numColor(es, n, at)}" data-car="${esc(n)}">#${esc(n)}</span>`;
-    // занятые номера — строками с пилотом, свободные — одной строкой, чтобы не повторять «свободен»
-    const teamCard = ([team, es]) => {
-      const [busy, free] = [true, false].map(v => numsOf(es).filter(n => !!pilotOf(es, n) === v));
-      return `<div class="card cbt">
+    const teamCard = ([team, es]) => `<div class="card cbt">
         <div class="cbt-head">${teamLogo(team)}${tlink(team, esc(team))}</div>
-        ${busy.map(n => `<div class="cbt-row">${carTag(es, n)}${plink(pilotOf(es, n))}</div>`).join('')}
-        ${free.length ? `<div class="cbt-free"><span class="muted">${free.length > 1 ? 'Свободны' : 'Свободен'}</span>${free.map(n => carTag(es, n)).join('')}</div>` : ''}
+        ${numsOf(es).map(n => { const who = pilotOf(es, n); return `<div class="cbt-row">${carTag(es, n)}${who ? plink(who) : '<span class="muted">Свободно</span>'}</div>`; }).join('')}
       </div>`;
-    };
     return `<section class="first">
-    <div class="head-row"><h2>Чартеры · сезон ${(seasons.find(s => s.date === at)?.n) ?? esc(at)}</h2>${seg}</div>
+    <h2>Чартеры · сезон ${(seasons.find(s => s.date === at)?.n) ?? esc(at)}</h2>
     ${makers.map(([m, es]) => {
       const nums = numsOf(es);
       return `<div class="cbm">
@@ -1066,16 +1060,16 @@ function viewCharters() {
   </section>`;
   }
   return `<section class="first">
-    <div class="head-row"><h2>Чартеры</h2>${seg}</div>
+    <h2>Чартеры</h2>
     <div class="head-row"><label class="check"><input type="checkbox" id="hide-empty" ${hideEmpty ? 'checked' : ''}> Скрыть номера без пилотов</label><span class="legend-row" style="margin:0 0 12px"><span><i class="ftb" title="Фулл-тайм: чартер выдан">FT</i> фулл-тайм — на машину выдан чартер</span></span></div>
     <div class="card scroll"><table class="cm">
-      <thead><tr><th>№</th>${cols.map(c => `<th class="${cls(c)}">${c === NEXT ? 'След. сезон<small>план</small>' : `${esc(dm(c))}<small>сезон ${(seasons.find(s => s.date === c)?.n) ?? '—'}</small>`}</th>`).join('')}</tr></thead>
+      <thead><tr><th>№</th>${cols.map(c => `<th>${c === NEXT ? 'След. сезон<small>план</small>' : `${esc(dm(c))}<small>сезон ${(seasons.find(s => s.date === c)?.n) ?? '—'}</small>`}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(({ n, es }) => `<tr><th scope="row">№${esc(n)}</th>${cols.map(c => {
     const e = es.find(x => x.on[c] && x.driver) || es.find(x => x.on[c]);
     const any = e || es[0];
-    if (!e?.driver) return `<td class="${cls(c)}"${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc empty" style="--c:${carColor(any)}" data-car="${esc(n)}"><span class="num">${esc(n)}</span>${ftBadge(e)}<span class="abbr">${esc(teamStyle(any.team).short)}</span><span class="res">свободен</span></div></td>`;
+    if (!e?.driver) return `<td${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc empty" style="--c:${carColor(any)}" data-car="${esc(n)}"><span class="num">${esc(n)}</span>${ftBadge(e)}<span class="abbr">${esc(teamStyle(any.team).short)}</span><span class="res">свободен</span></div></td>`;
     const d = rank[c]?.[e.driver];
-    return `<td class="${cls(c)}"${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc" style="--c:${carColor(e)}" data-car="${esc(n)}" ${tipAttr([`#${e.num} · ${e.team}`, e.maker, e.full ? 'Фулл-тайм — чартер выдан' : 'Без чартера', nm(e.driver), d && `P${d.rank} · ${d.pts} очк.`])}>
+    return `<td${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc" style="--c:${carColor(e)}" data-car="${esc(n)}" ${tipAttr([`#${e.num} · ${e.team}`, e.maker, e.full ? 'Фулл-тайм — чартер выдан' : 'Без чартера', nm(e.driver), d && `P${d.rank} · ${d.pts} очк.`])}>
           <span class="num">${esc(e.num)}</span>${ftBadge(e)}<span class="abbr">${esc(teamStyle(e.team).short)}</span>
           <span class="drvname">${plink(e.driver)}</span>
           <span class="res">${d ? `P${d.rank} · ${d.pts}` : c === NEXT ? 'заявлен' : '&nbsp;'}${champs[c]?.includes(e.driver) ? ' 🏆' : ''}</span>
@@ -1085,7 +1079,6 @@ function viewCharters() {
   </section>`;
 }
 after.charters = () => {
-  document.querySelectorAll('.seg [data-mode]').forEach(b => b.addEventListener('click', () => { chartersMode = b.dataset.mode; renderMain(); }));
   document.getElementById('hide-empty')?.addEventListener('change', e => { hideEmpty = e.target.checked; renderMain(); });
 };
 
