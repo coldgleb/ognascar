@@ -55,26 +55,18 @@ const TEAM_MONO = {
   'Circle Sport': 'CS', 'NEMCO-Jay Robinson Racing': 'NEM',
 };
 const lightHex = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .35; };
-// Логотипы — у каждого чемпионата своя папка, имя файла = ключ команды: logos/<13|15>/<ключ>.svg или .png.
-// Сначала пробуется SVG, затем PNG. Чего нет в logos/15, берётся из logos/13; нет и там — эмблема с буквами.
-const TEAM_KEY = {
-  'Hendrick Motorsports': 'hms', 'Joe Gibbs Racing': 'jgr', 'Team Penske': 'penske', 'Richard Childress Racing': 'rcr',
-  'Stewart-Haas Racing': 'shr', 'Roush Fenway Racing': 'rfr', 'Chip Ganassi Racing': 'cgr', 'Richard Petty Motorsports': 'rpm',
-  'JR Motorsports': 'jrm', 'Front Row Motorsports': 'frm', 'Furniture Row': 'frr', 'Michael Waltrip Racing': 'mwr',
-  'Wood Brothers Racing': 'wbr', 'BK Racing': 'bk', 'Germain Racing': 'germain', 'Go Green Racing': 'ggr',
-  'HScott Motorsports': 'hscott', 'JTG Daugherty Racing': 'jtg', 'Leavine Family': 'lfr', 'Philipp Parsons Racing': 'ppr',
-  'Tommy Baldwin Racing': 'tbr', 'Go FAS Racing': 'gofas',
-  'Penske Racing': 'penske', 'Earnhardt Ganassi Racing': 'cgr', 'FAS Lane Racing': 'gofas',
-};
-// SVG не нашёлся — пробуем PNG, затем общую папку logos/13; нет и там — показываем буквы
+// Логотипы — имя файла в колонке «Логотип» листа «Команды» (например, hms.png), сами файлы — в logos/, общие для чемпионатов.
+// Имя без расширения — пробуются .svg и .png. Пустая ячейка или файла нет — эмблема с буквами.
+const logoSrcs = file => (/\.[a-z]+$/i.test(file) ? [file] : [`${file}.svg`, `${file}.png`]).map(f => `logos/${encodeURIComponent(f)}`);
+// Файл не нашёлся — следующий вариант из data-next; варианты кончились — буквы
 function teamImgFail(img) {
-  if (img.src.endsWith('.svg')) img.src = img.src.slice(0, -3) + 'png';
-  else if (!img.src.includes('/logos/13/')) img.src = `logos/13/${img.src.split('/').pop().slice(0, -3)}svg`;
+  const [src, ...rest] = img.dataset.next.split('|');
+  if (src) { img.dataset.next = rest.join('|'); img.src = src; }
   else img.parentNode.classList.add('noimg');
 }
 const teamLogo = (team, color) => {
-  const key = TEAM_KEY[team];
-  return `<span class="tl${key ? '' : ' noimg'}" title="${esc(team)}">${key ? `<img class="tl-img" src="logos/${champ}/${key}.svg" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
+  const file = DATA.teamInfo.get(team)?.logo, [src, ...next] = file ? logoSrcs(file) : [];
+  return `<span class="tl${src ? '' : ' noimg'}" title="${esc(team)}">${src ? `<img class="tl-img" src="${esc(src)}" data-next="${esc(next.join('|'))}" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
 };
 const teamBadge = (team, color = teamStyle(team).color) => {
   const own = DATA?.teamInfo.get(team)?.short;
@@ -190,8 +182,8 @@ function parse({ results, points, charters, teams, drivers, stages, penalties },
   }
 
   const teamInfo = new Map();
-  for (const t of sheetRows(teams, { maker: /^производ|^постав/, team: /^команд/, 'short?': /^сокращ/, 'color?': /^цвет/ }, 'Команды'))
-    if (t.team) teamInfo.set(t.team, { maker: t.maker, short: t.short, color: parseColor(t.color) });
+  for (const t of sheetRows(teams, { maker: /^производ|^постав/, team: /^команд/, 'short?': /^сокращ/, 'color?': /^цвет/, 'logo?': /^логотип/ }, 'Команды'))
+    if (t.team) teamInfo.set(t.team, { maker: t.maker, short: t.short, color: parseColor(t.color), logo: t.logo });
 
   // Чартеры: после служебных колонок идут сезоны (заголовок — дата);
   // колонка без заголовка, но с отметками — следующий сезон
