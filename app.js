@@ -156,7 +156,8 @@ function parse({ results, points, charters, drivers, stages, penalties }, { year
     if (!who || !r.pos) continue;
     if (!races.has(r.id)) races.set(r.id, mk(r));
     const reason = /[a-zа-яё]/i.test(r.time) ? r.time : '';
-    races.get(r.id).rows.push({ who, pos: +r.pos, srcPos: +r.pos, dnf: isTrue(r.dnf) || !!reason, dnfReason: reason, laps: Number(r.laps.replace(',', '.')) || 0, time: reason ? null : parseTime(r.time), lap: parseTime(r.lap) });
+    const gap = !reason && r.time.startsWith('+'); // «+0123» — отставание 1.23 с, общее время неизвестно
+    races.get(r.id).rows.push({ who, pos: +r.pos, srcPos: +r.pos, dnf: isTrue(r.dnf) || !!reason, dnfReason: reason, laps: Number(r.laps.replace(',', '.')) || 0, time: reason || gap ? null : parseTime(r.time), gap: gap ? parseTime(r.time) : null, lap: parseTime(r.lap) });
   }
   for (const r of sheetRows(penalties, { id: /^скв/, who: /^винов/, 'victim?': /^пострад/, n: /^штраф/, 'note?': /^примеч/ }, 'Штрафы')) {
     const race = races.get(r.id), n = Number(r.n) || 0;
@@ -197,6 +198,7 @@ function parse({ results, points, charters, drivers, stages, penalties }, { year
     s.fastestLap = laps.length ? Math.min(...laps) : null;
     const fin = [...s.rows].filter(r => r.time != null && !r.dnf).sort((a, b) => a.srcPos - b.srcPos); // финишный порядок до штрафов
     s.leaderTime = fin[0]?.time ?? null;
+    s.gapsOnly = s.leaderTime == null && s.rows.some(r => r.gap != null); // записаны только отставания
     fin.forEach((r, i) => { r.lapsDown = i && r.time < fin[i - 1].time ? fin[i - 1].lapsDown + 1 : i ? fin[i - 1].lapsDown : 0; });
     for (const r of s.rows) {
       r.lead = r.laps > 0; r.most = r.lead && r.laps === maxLaps;
@@ -210,7 +212,7 @@ function parse({ results, points, charters, drivers, stages, penalties }, { year
     }
   }
   if (unmatched.size) console.warn('Без чартера:', [...unmatched]);
-  const timed = new Set(list.filter(s => s.rows.some(r => r.time != null)).map(s => s.date));
+  const timed = new Set(list.filter(s => s.rows.some(r => r.time != null || r.gap != null)).map(s => s.date));
   for (const s of list) s.lapsKnown = timed.has(s.date);
   return { list, entries, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
 }
@@ -1199,13 +1201,15 @@ function openHelp() {
 
 // Результаты гонок пилота: хронологически, с временем и лучшим кругом, если они записаны
 function pilotRaces(rows) {
-  const hasTime = rows.some(r => r.time != null || r.dnfReason), hasLap = rows.some(r => r.lap != null);
+  const hasTime = rows.some(r => r.time != null || r.gap != null || r.dnfReason), hasLap = rows.some(r => r.lap != null);
+  // у пилота бывают гонки обоих видов: с общим временем и только с отставаниями
+  const timeHead = !rows.some(r => r.race.gapsOnly) ? 'Время' : rows.some(r => r.time != null) ? 'Время / отст.' : 'Отставание';
   return `<h3>Результаты</h3><div class="scroll"><table class="data">
-    <thead><tr><th data-best="none">Гонка</th><th class="c" data-best="none">Место</th><th class="c" data-best="none" data-sort="off" aria-label="Идеальная гонка"></th>${hasTime ? '<th class="r" data-best="none">Время</th>' : ''}${hasLap ? '<th class="r opt" data-best="none">Лучший круг</th>' : ''}<th class="r" data-best="none">Очки</th><th class="r opt">Лидирование</th></tr></thead>
+    <thead><tr><th data-best="none">Гонка</th><th class="c" data-best="none">Место</th><th class="c" data-best="none" data-sort="off" aria-label="Идеальная гонка"></th>${hasTime ? `<th class="r" data-best="none">${timeHead}</th>` : ''}${hasLap ? '<th class="r opt" data-best="none">Лучший круг</th>' : ''}<th class="r" data-best="none">Очки</th><th class="r opt">Лидирование</th></tr></thead>
     <tbody>${rows.map(r => `<tr class="${r.race.counted ? '' : 'off'}" data-at="${esc(r.race.date)}">
       <td data-v="${r.race.id}">${rlink(r.race)}${r.race.counted ? '' : ' <span class="badge off">вне зачёта</span>'}</td>
       <td class="c" data-v="${r.pos}"><span class="cell sm ${posCls(r.pos)}">${r.pos}</span>${penMark(r)}</td><td class="c">${r.perfect ? `<i class="mk perfect static" ${tipAttr(['Идеальная гонка', 'Победа и наибольшее лидирование'])}>✦</i>` : ''}</td>
-      ${hasTime ? `<td class="r" data-v="${r.dnf ? 1e9 : r.time ?? ''}">${r.dnf ? `<span class="dnf-t">${esc(r.dnfReason || 'сход')}</span>` : r.time != null ? fmtTime(r.time) : ''}${hasLap && r.lap != null ? `<small class="sm-only">${lapCell(r)}</small>` : ''}</td>` : ''}${hasLap ? `<td class="r opt" data-v="${r.lap ?? ''}">${lapCell(r)}</td>` : ''}
+      ${hasTime ? `<td class="r" data-v="${r.dnf ? 1e9 : r.time ?? ''}">${r.dnf ? `<span class="dnf-t">${esc(r.dnfReason || 'сход')}</span>` : r.time != null ? fmtTime(r.time) : r.race.gapsOnly ? timeCell(r) : ''}${hasLap && r.lap != null ? `<small class="sm-only">${lapCell(r)}</small>` : ''}</td>` : ''}${hasLap ? `<td class="r opt" data-v="${r.lap ?? ''}">${lapCell(r)}</td>` : ''}
       <td class="r pts" data-v="${r.pts}">${r.race.counted ? r.pts : '<span class="muted">0</span>'}${r.laps ? `<small class="sm-only">${lapsCell(r)}</small>` : ''}</td><td class="r opt" data-v="${r.laps}">${lapsCell(r)}</td>
     </tr>`).join('')}</tbody></table></div>`;
 }
@@ -1215,11 +1219,12 @@ function pilotRaces(rows) {
 function timeCell(r) {
   const s = r.race;
   if (r.dnf) return `<span class="dnf-t">${esc(r.dnfReason || 'сход')}</span>`;
-  if (r.time == null) return s.rows.some(x => x.time != null) ? '<span class="muted">—</span>' : ''; // только причины сходов — без прочерков
+  if (r.gap != null) return `<span class="gap">+${fmtTime(r.gap)}</span>`;
+  if (r.time == null) return s.gapsOnly || s.rows.some(x => x.time != null) ? '<span class="muted">—</span>' : ''; // только причины сходов — без прочерков
   if (r.lapsDown) return `<span class="gap">+${r.lapsDown} ${plural(r.lapsDown, 'круг', 'круга', 'кругов')}</span>`;
   return r.time === s.leaderTime ? fmtTime(r.time) : `<span class="gap">+${fmtTime(r.time - s.leaderTime)}</span>`;
 }
-const timeSort = r => r.dnf ? 1e9 : r.time == null ? '' : (r.lapsDown || 0) * 1e6 + r.time;
+const timeSort = r => r.dnf ? 1e9 : r.gap != null ? (r.race.leaderTime ?? 0) + r.gap : r.time == null ? (r.race.gapsOnly && r.srcPos === 1 ? 0 : '') : (r.lapsDown || 0) * 1e6 + r.time;
 const lapCell = r => r.lap == null ? '<span class="muted">—</span>' : r.fastest ? `<span class="fl" ${tipAttr(['Быстрейший круг гонки'])}>⏱ ${fmtTime(r.lap)}</span>` : fmtTime(r.lap);
 const lapsCell = r => r.laps ? `${r.race.lapsKnown ? `${r.laps} кр. · ` : ''}+${r.bonus}${r.most ? ' ★' : ''}` : '<span class="muted">—</span>';
 const penMark = r => r.penalty ? ` <i class="mk pen static" ${tipAttr([`Штраф −${r.penalty}`, r.penaltyNote, `финиш ${r.origPos} → ${r.pos}`])}>−${r.penalty}</i>` : '';
@@ -1227,14 +1232,14 @@ const penMark = r => r.penalty ? ` <i class="mk pen static" ${tipAttr([`Штра
 function openRace(id) {
   const s = DATA.list.find(x => x.id === id);
   // время: у победителя — полное, у остальных — отставание от него или круги; сход — с причиной
-  const hasTime = s.rows.some(r => r.time != null || r.dnfReason), hasLap = s.fastestLap != null;
+  const hasTime = s.rows.some(r => r.time != null || r.gap != null || r.dnfReason), hasLap = s.fastestLap != null;
   showDialog(`
     <div class="dhead"><p class="eyebrow">Протокол · ${esc(s.date)}</p><h2 class="dtitle">${esc(trackName(s.track))}</h2></div>
     ${s.counted ? '' : '<div class="badges"><span class="badge off">вне зачёта</span></div>'}
     ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
     ${s.penalties.map(p => `<p class="note">⚖ ${esc(penText(p))}</p>`).join('')}
     <div class="scroll" style="margin-top:12px"><table class="data">
-      <thead><tr><th class="c" data-best="none">Место</th><th data-best="none">Пилот</th><th class="opt" data-best="none">Машина</th><th class="c" data-best="none">Марка</th>${hasTime ? '<th class="r" data-best="none">Время</th>' : ''}${hasLap ? '<th class="r opt" data-best="none">Лучший круг</th>' : ''}<th class="r" data-best="none">Очки</th><th class="r opt">Лидирование</th></tr></thead>
+      <thead><tr><th class="c" data-best="none">Место</th><th data-best="none">Пилот</th><th class="opt" data-best="none">Машина</th><th class="c" data-best="none">Марка</th>${hasTime ? `<th class="r" data-best="none">${s.gapsOnly ? 'Отставание' : 'Время'}</th>` : ''}${hasLap ? '<th class="r opt" data-best="none">Лучший круг</th>' : ''}<th class="r" data-best="none">Очки</th><th class="r opt">Лидирование</th></tr></thead>
       <tbody>${s.rows.map(r => `<tr><td class="c" data-v="${r.pos}"><span class="cell sm ${posCls(r.pos)}">${r.pos}</span>${penMark(r)}</td><td data-v="${esc(nm(r.who))}">${r.perfect ? `<i class="mk perfect static" ${tipAttr(['Идеальная гонка', 'Победа и наибольшее лидирование'])}>✦</i> ` : ''}${plink(r.who)}</td><td class="opt" data-v="${esc(r.ch?.num ?? '')}">${carTag(r.ch)}</td><td class="c" data-v="${esc(r.ch?.maker ?? '')}">${r.ch ? makerLogo(r.ch.maker) : '<span class="muted">—</span>'}</td>
         ${hasTime ? `<td class="r" data-v="${timeSort(r)}">${timeCell(r)}${hasLap && r.lap != null ? `<small class="sm-only">${lapCell(r)}</small>` : ''}</td>` : ''}${hasLap ? `<td class="r opt" data-v="${r.lap ?? ''}">${lapCell(r)}</td>` : ''}<td class="r pts">${s.counted ? r.pts : '<span class="muted">0</span>'}${r.laps ? `<small class="sm-only">${lapsCell(r)}</small>` : ''}</td><td class="r opt" data-v="${r.laps}">${lapsCell(r)}</td></tr>`).join('')}</tbody>
     </table></div>
