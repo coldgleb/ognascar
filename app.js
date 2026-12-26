@@ -55,13 +55,9 @@ const TEAM_MONO = {
   'Circle Sport': 'CS', 'NEMCO-Jay Robinson Racing': 'NEM',
 };
 const lightHex = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .35; };
-// Логотипы — имя файла в колонке «Логотип» листа «Команды» (например, hms.png), сами файлы — в logos/<13|15>/.
-// Имя без расширения — пробуются .svg и .png. Чего нет в logos/13, берётся из logos/15.
-// Пустая ячейка или файла нигде нет — эмблема с буквами.
-const logoSrcs = file => {
-  const files = (/\.[a-z]+$/i.test(file) ? [file] : [`${file}.svg`, `${file}.png`]).map(encodeURIComponent);
-  return [...new Set([champ, '15'])].flatMap(dir => files.map(f => `logos/${dir}/${f}`));
-};
+// Логотипы — имя файла в колонке «Логотип» листа «Команды» (например, hms.png), сами файлы — в logos/, общие для чемпионатов.
+// Имя без расширения — пробуются .svg и .png. Пустая ячейка или файла нет — эмблема с буквами.
+const logoSrcs = file => (/\.[a-z]+$/i.test(file) ? [file] : [`${file}.svg`, `${file}.png`]).map(f => `logos/${encodeURIComponent(f)}`);
 // Файл не нашёлся — следующий вариант из data-next; варианты кончились — буквы
 function teamImgFail(img) {
   const [src, ...rest] = img.dataset.next.split('|');
