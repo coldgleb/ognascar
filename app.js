@@ -1042,19 +1042,27 @@ function viewCharters() {
     // производители → команды → все номера команды; занят — если в этом сезоне на нём есть пилот
     const byMaker = Map.groupBy([...entries].sort((a, b) => a.num - b.num), e => e.maker);
     const makers = [...byMaker].sort(([a], [b]) => !a - !b || a.localeCompare(b)); // команды без производителя — в конце
-    const teamTable = ([team, es]) => {
-      const nums = [...new Set(es.map(e => e.num))];
-      return `<table class="cbt">${nums.map((n, i) => {
-        const who = es.find(e => e.num === n && e.on[at] && e.driver)?.driver;
-        return `<tr>${i ? '' : `<th rowspan="${nums.length}" scope="rowgroup" style="--c:${teamStyle(team).color}">${tlink(team, esc(team))}</th>`}<td><span class="car" style="--c:${numColor(es, n, at)}" data-car="${esc(n)}">#${esc(n)}</span></td><td>${who ? plink(who) : '<span class="muted">свободен</span>'}</td></tr>`;
-      }).join('')}</table>`;
+    const pilotOf = (es, n) => es.find(e => e.num === n && e.on[at] && e.driver)?.driver;
+    const numsOf = es => [...new Set(es.map(e => e.num))];
+    const carTag = (es, n) => `<span class="car" style="--c:${numColor(es, n, at)}" data-car="${esc(n)}">#${esc(n)}</span>`;
+    // занятые номера — строками с пилотом, свободные — одной строкой, чтобы не повторять «свободен»
+    const teamCard = ([team, es]) => {
+      const [busy, free] = [true, false].map(v => numsOf(es).filter(n => !!pilotOf(es, n) === v));
+      return `<div class="card cbt">
+        <div class="cbt-head">${teamLogo(team)}${tlink(team, esc(team))}</div>
+        ${busy.map(n => `<div class="cbt-row">${carTag(es, n)}${plink(pilotOf(es, n))}</div>`).join('')}
+        ${free.length ? `<div class="cbt-free"><span class="muted">${free.length > 1 ? 'Свободны' : 'Свободен'}</span>${free.map(n => carTag(es, n)).join('')}</div>` : ''}
+      </div>`;
     };
     return `<section class="first">
     <div class="head-row"><h2>Чартеры · сезон ${(seasons.find(s => s.date === at)?.n) ?? esc(at)}</h2>${seg}</div>
-    ${makers.map(([m, es]) => `<div class="card cbm">
-      <h3 class="cbm-head">${m ? `${MAKER_ICON[m] ? makerLogo(m) : ''} ${esc(m)}` : 'Без производителя'}</h3>
-      <div class="cbg">${[...Map.groupBy(es, e => e.team)].map(teamTable).join('')}</div>
-    </div>`).join('')}
+    ${makers.map(([m, es]) => {
+      const nums = numsOf(es);
+      return `<div class="cbm">
+      <h3 class="cbm-head">${m ? `${MAKER_ICON[m] ? makerLogo(m) : ''} ${esc(m)}` : 'Без производителя'}<small>занято ${nums.filter(n => pilotOf(es, n)).length} из ${nums.length}</small></h3>
+      <div class="cbg">${[...Map.groupBy(es, e => e.team)].map(teamCard).join('')}</div>
+    </div>`;
+    }).join('')}
   </section>`;
   }
   return `<section class="first">
