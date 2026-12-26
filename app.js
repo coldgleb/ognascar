@@ -1047,18 +1047,22 @@ function viewCharters() {
   if (chartersMode === 'brief') {
     // выбранный сезон, иначе последний
     const at = charterDates.includes(cur) ? cur : charterDates.at(-1);
-    // все номера команды; занят — если в этом сезоне на нём есть пилот
-    const teams = Map.groupBy([...entries].sort((a, b) => a.num - b.num), e => e.team);
-    return `<section class="first">
-    <div class="head-row"><h2>Чартеры · сезон ${(seasons.find(s => s.date === at)?.n) ?? esc(at)}</h2>${seg}</div>
-    <div class="card cbg">${[...teams].map(([team, es]) => {
+    // производители → команды → все номера команды; занят — если в этом сезоне на нём есть пилот
+    const byMaker = Map.groupBy([...entries].sort((a, b) => a.num - b.num), e => e.maker);
+    const makers = [...byMaker].sort(([a], [b]) => !a - !b || a.localeCompare(b)); // команды без производителя — в конце
+    const teamTable = ([team, es]) => {
       const nums = [...new Set(es.map(e => e.num))];
-      const c = teamStyle(team).color;
       return `<table class="cbt">${nums.map((n, i) => {
         const who = es.find(e => e.num === n && e.on[at] && e.driver)?.driver;
-        return `<tr>${i ? '' : `<th rowspan="${nums.length}" scope="rowgroup" style="--c:${c}">${tlink(team)}</th>`}<td><span class="car" style="--c:${numColor(es, n, at)}" data-car="${esc(n)}">#${esc(n)}</span></td><td>${who ? plink(who) : '<span class="muted">свободен</span>'}</td></tr>`;
+        return `<tr>${i ? '' : `<th rowspan="${nums.length}" scope="rowgroup" style="--c:${teamStyle(team).color}">${tlink(team, esc(team))}</th>`}<td><span class="car" style="--c:${numColor(es, n, at)}" data-car="${esc(n)}">#${esc(n)}</span></td><td>${who ? plink(who) : '<span class="muted">свободен</span>'}</td></tr>`;
       }).join('')}</table>`;
-    }).join('')}</div>
+    };
+    return `<section class="first">
+    <div class="head-row"><h2>Чартеры · сезон ${(seasons.find(s => s.date === at)?.n) ?? esc(at)}</h2>${seg}</div>
+    ${makers.map(([m, es]) => `<div class="card cbm">
+      <h3 class="cbm-head">${m ? `${MAKER_ICON[m] ? makerLogo(m) : ''} ${esc(m)}` : 'Без производителя'}</h3>
+      <div class="cbg">${[...Map.groupBy(es, e => e.team)].map(teamTable).join('')}</div>
+    </div>`).join('')}
   </section>`;
   }
   return `<section class="first">
