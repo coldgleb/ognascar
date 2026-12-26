@@ -1,10 +1,10 @@
-// ponytail: gid'ы листов захардкожены — если лист пересоздать, поменять тут (книга 13 — копия книги 15, gid'ы общие)
+// ponytail: gid'ы листов захардкожены — если лист пересоздать, поменять тут (книга 13 — копия книги 15, gid'ы общие; лист «Команды» заведён в каждой отдельно)
 const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 714264185, stages: 194630197, penalties: 807303105 };
 // Чемпионаты: у каждого своя книга, статистика не смешивается.
 // yearDates — даты в книге с годом (ДД/ММ/ГГГГ): колонки чартеров без года — остатки старой книги, не сезоны
 const CHAMPS = {
-  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: GIDS, yearDates: true },
-  15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: GIDS },
+  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true },
+  15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: { ...GIDS, teams: 1973256295 } },
 };
 const DEFAULT_CHAMP = '13', LEGACY_CHAMP = '15'; // ссылки без «c» сделаны, когда был только NASCAR 15
 const SLOTS = 8;
@@ -43,26 +43,22 @@ const TEAM_MONO = {
   'Circle Sport': 'CS', 'NEMCO-Jay Robinson Racing': 'NEM',
 };
 const lightHex = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .35; };
-// Логотипы — у каждого чемпионата своя папка, имя файла = ключ команды: logos/<13|15>/<ключ>.svg или .png.
-// Сначала пробуется SVG, затем PNG. Чего нет в logos/13, берётся из logos/15; нет и там — эмблема с буквами.
-const TEAM_KEY = {
-  'Hendrick Motorsports': 'hms', 'Joe Gibbs Racing': 'jgr', 'Team Penske': 'penske', 'Richard Childress Racing': 'rcr',
-  'Stewart-Haas Racing': 'shr', 'Roush Fenway Racing': 'rfr', 'Chip Ganassi Racing': 'cgr', 'Richard Petty Motorsports': 'rpm',
-  'JR Motorsports': 'jrm', 'Front Row Motorsports': 'frm', 'Furniture Row': 'frr', 'Michael Waltrip Racing': 'mwr',
-  'Wood Brothers Racing': 'wbr', 'BK Racing': 'bk', 'Germain Racing': 'germain', 'Go Green Racing': 'ggr',
-  'HScott Motorsports': 'hscott', 'JTG Daugherty Racing': 'jtg', 'Leavine Family': 'lfr', 'Philipp Parsons Racing': 'ppr',
-  'Tommy Baldwin Racing': 'tbr', 'Go FAS Racing': 'gofas',
-  'Penske Racing': 'penske', 'Earnhardt Ganassi Racing': 'cgr', 'FAS Lane Racing': 'gofas',
+// Логотипы — имя файла в колонке «Логотип» листа «Команды» (например, hms.png), сами файлы — в logos/<13|15>/.
+// Имя без расширения — пробуются .svg и .png. Чего нет в logos/13, берётся из logos/15.
+// Пустая ячейка или файла нигде нет — эмблема с буквами.
+const logoSrcs = file => {
+  const files = (/\.[a-z]+$/i.test(file) ? [file] : [`${file}.svg`, `${file}.png`]).map(encodeURIComponent);
+  return [...new Set([champ, '15'])].flatMap(dir => files.map(f => `logos/${dir}/${f}`));
 };
-// SVG не нашёлся — пробуем PNG, затем общую папку logos/15; нет и там — показываем буквы
+// Файл не нашёлся — следующий вариант из data-next; варианты кончились — буквы
 function teamImgFail(img) {
-  if (img.src.endsWith('.svg')) img.src = img.src.slice(0, -3) + 'png';
-  else if (!img.src.includes('/logos/15/')) img.src = `logos/15/${img.src.split('/').pop().slice(0, -3)}svg`;
+  const [src, ...rest] = img.dataset.next.split('|');
+  if (src) { img.dataset.next = rest.join('|'); img.src = src; }
   else img.parentNode.classList.add('noimg');
 }
 const teamLogo = (team, color) => {
-  const key = TEAM_KEY[team];
-  return `<span class="tl${key ? '' : ' noimg'}" title="${esc(team)}">${key ? `<img class="tl-img" src="logos/${champ}/${key}.svg" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
+  const file = DATA.teamInfo.get(team.toLowerCase())?.logo, [src, ...next] = file ? logoSrcs(file) : [];
+  return `<span class="tl${src ? '' : ' noimg'}" title="${esc(team)}">${src ? `<img class="tl-img" src="${esc(src)}" data-next="${esc(next.join('|'))}" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
 };
 const teamBadge = (team, color = teamStyle(team).color) => {
   const mono = TEAM_MONO[team] || team.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
@@ -140,7 +136,7 @@ function sheetRows(rows, spec, sheet) {
   return Object.assign(list, { head, last: Math.max(...Object.values(idx)) });
 }
 
-function parse({ results, points, charters, drivers, stages, penalties }, { yearDates } = {}) {
+function parse({ results, points, charters, drivers, stages, penalties, teams }, { yearDates } = {}) {
   const ids = {}, names = {};
   for (const { id, disp } of sheetRows(drivers, { id: /^имя/, disp: /^отображ/ }, 'Гонщики')) {
     if (!id) continue;
@@ -176,12 +172,17 @@ function parse({ results, points, charters, drivers, stages, penalties }, { year
     if (race && r.who && n) race.penalties.push({ who: resolve(r.who), victim: resolve(r.victim), n, note: r.note });
   }
 
+  // Команды: марка и логотип; ключ — название команды, как в «Чартерах»
+  const teamInfo = new Map();
+  for (const t of sheetRows(teams, { team: /^команд/, 'maker?': /^постав|^произв/, 'logo?': /^логотип/ }, 'Команды'))
+    if (t.team && !teamInfo.has(t.team.toLowerCase())) teamInfo.set(t.team.toLowerCase(), t);
+
   // Чартеры: после служебных колонок идут сезоны (заголовок — дата);
   // колонка без заголовка, но с отметками — следующий сезон
-  const ch = sheetRows(charters, { maker: /^постав/, team: /^команд/, 'color?': /^цвет/, 'full?': /^фулл|^full/, num: /^№$/, driver: /^гонщ/ }, 'Чартеры');
+  const ch = sheetRows(charters, { 'maker?': /^постав|^произв/, team: /^команд/, 'color?': /^цвет/, 'full?': /^фулл|^full/, num: /^№$/, driver: /^гонщ/ }, 'Чартеры');
   const cols = ch.head.map((h, i) => i > ch.last && ((yearDates ? DATE_Y : /^\d{1,2}[./]\d{1,2}/).test(h) ? normDate(h) : !h && ch.some(r => isTrue(r._r[i])) ? NEXT : null));
   const entries = ch.filter(r => r.num).map(r => ({
-    maker: r.maker, team: r.team, num: r.num, driver: cols.some(Boolean) ? resolve(r.driver) : '', // сезонов на листе нет — состав ещё не заполнен
+    maker: r.maker || teamInfo.get(r.team.toLowerCase())?.maker || '', team: r.team, num: r.num, driver: cols.some(Boolean) ? resolve(r.driver) : '', // сезонов на листе нет — состав ещё не заполнен
     color: HEX.test(r.color) ? r.color : '', // пусто или не #RRGGBB — цвет команды
     full: isTrue(r.full), // фулл-тайм: на машину выдан чартер
     on: Object.fromEntries(cols.map((c, i) => c && [c, isTrue(r._r[i])]).filter(Boolean)),
@@ -227,7 +228,7 @@ function parse({ results, points, charters, drivers, stages, penalties }, { year
   if (unmatched.size) console.warn('Без чартера:', [...unmatched]);
   const timed = new Set(list.filter(s => s.rows.some(r => r.time != null || r.gap != null)).map(s => s.date));
   for (const s of list) s.lapsKnown = timed.has(s.date);
-  return { list, entries, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
+  return { list, entries, teamInfo, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
 }
 
 function statsOf(rows) {
