@@ -1,6 +1,12 @@
-const SHEET = '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8';
-// ponytail: gid'ы листов захардкожены — если лист пересоздать, поменять тут
+// ponytail: gid'ы листов захардкожены — если лист пересоздать, поменять тут (книга 13 — копия книги 15, gid'ы общие)
 const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 714264185, stages: 194630197, penalties: 807303105 };
+// Чемпионаты: у каждого своя книга, статистика не смешивается.
+// yearDates — даты в книге с годом (ДД/ММ/ГГГГ): колонки чартеров без года — остатки старой книги, не сезоны
+const CHAMPS = {
+  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: GIDS, yearDates: true },
+  15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: GIDS },
+};
+const DEFAULT_CHAMP = '13', LEGACY_CHAMP = '15'; // ссылки без «c» сделаны, когда был только NASCAR 15
 const SLOTS = 8;
 const NEXT = 'next';
 // Цвета и короткие имена — из nascar-charters/data/teams.js
@@ -13,7 +19,7 @@ const TEAM_STYLE = {
   'Hendrick Motorsports': ['Hendrick', '#5b8cff'], 'Richard Childress Racing': ['Childress', '#ff5a4e'],
   'Germain Racing': ['Germain', '#7fc4b8'], 'BK Racing': ['BK Racing', '#e0a05a'],
   'Front Row Motorsports': ['Front Row', '#3fa9f5'], 'HScott Motorsports': ['HScott', '#b89adb'],
-  'Richard Petty Motorsports': ['Petty', '#35b6ff'],
+  'Richard Petty Motorsports': ['Petty', '#35b6ff'], 'Tommy Baldwin Racing': ['Baldwin', '#d7263d'], 'Go FAS Racing': ['Go FAS', '#f2c14e'],
 };
 const teamStyle = name => { const [short, color] = TEAM_STYLE[name] || [name.replace(/ (Racing|Motorsports)$/, ''), '#9aa3b5']; return { short, color }; };
 // Эмблемы команд (стилизация по логотипам 2015 года): аббревиатура на цвете команды с гоночной полосой
@@ -23,6 +29,7 @@ const TEAM_MONO = {
   'JR Motorsports': 'JRM', 'Front Row Motorsports': 'FRM', 'Furniture Row': 'FRR', 'Michael Waltrip Racing': 'MWR',
   'Wood Brothers Racing': 'WB', 'BK Racing': 'BK', 'Germain Racing': 'GR', 'Go Green Racing': 'GGR', 'HScott Motorsports': 'HSM',
   'JTG Daugherty Racing': 'JTG', 'Leavine Family': 'LFR', 'Philipp Parsons Racing': 'PPR',
+  'Tommy Baldwin Racing': 'TBR', 'Go FAS Racing': 'GFR',
 };
 const lightHex = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .35; };
 // Логотипы — в папке logos/, имя файла = ключ команды: logos/<ключ>.svg или logos/<ключ>.png.
@@ -33,6 +40,7 @@ const TEAM_KEY = {
   'JR Motorsports': 'jrm', 'Front Row Motorsports': 'frm', 'Furniture Row': 'frr', 'Michael Waltrip Racing': 'mwr',
   'Wood Brothers Racing': 'wbr', 'BK Racing': 'bk', 'Germain Racing': 'germain', 'Go Green Racing': 'ggr',
   'HScott Motorsports': 'hscott', 'JTG Daugherty Racing': 'jtg', 'Leavine Family': 'lfr', 'Philipp Parsons Racing': 'ppr',
+  'Tommy Baldwin Racing': 'tbr', 'Go FAS Racing': 'gofas',
 };
 // SVG не нашёлся — пробуем PNG; не нашёлся и он — показываем буквы
 function teamImgFail(img) {
@@ -75,15 +83,20 @@ function parseCSV(text) {
   return rows;
 }
 
-async function sheet(gid) {
-  const r = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/export?format=csv&gid=${gid}`, { cache: 'no-store' });
+async function sheet(id, gid) {
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`, { cache: 'no-store' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return parseCSV(await r.text());
 }
 
 const isTrue = v => String(v).trim().toUpperCase() === 'TRUE';
-// ponytail: даты без года (ДД/ММ) — сортировка внутри одного года; сезон через Новый год потребует года в таблице
-const dateKey = d => { const [dd, mm] = String(d).split(/[./]/).map(Number); return (mm || 0) * 100 + (dd || 0); };
+// Дата — ДД/ММ или ДД/ММ/ГГГГ. Без года (NASCAR 15) все сезоны считаются одним годом
+const DATE_Y = /^(\d{1,2})[./](\d{1,2})[./](\d{4}|\d{2})$/;
+const dateKey = d => { const [dd, mm, yy] = String(d).split(/[./]/).map(Number); return (yy || 0) * 10000 + (mm || 0) * 100 + (dd || 0); };
+// Дату с годом приводим к одному виду, чтобы «Результаты» и «Чартеры» совпали; дату без года не трогаем
+const normDate = d => { const m = DATE_Y.exec(d); return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3].length === 2 ? '20' + m[3] : m[3]}` : d; };
+const isToday = d => { const [dd, mm, yy] = String(d).split(/[./]/).map(Number), t = new Date(); return dd === t.getDate() && mm === t.getMonth() + 1 && (!yy || yy === t.getFullYear()); };
+const dm = d => String(d).replace(DATE_Y, '$1/$2'); // на экране — без года
 
 // ---------- расчёт ----------
 // Время записано цифрами: последние 2 — сотые, перед ними 2 — секунды, остальное — минуты (123456 → 12:34.56)
@@ -115,7 +128,7 @@ function sheetRows(rows, spec, sheet) {
   return Object.assign(list, { head, last: Math.max(...Object.values(idx)) });
 }
 
-function parse({ results, points, charters, drivers, stages, penalties }) {
+function parse({ results, points, charters, drivers, stages, penalties }, { yearDates } = {}) {
   const ids = {}, names = {};
   for (const { id, disp } of sheetRows(drivers, { id: /^имя/, disp: /^отображ/ }, 'Гонщики')) {
     if (!id) continue;
@@ -136,7 +149,7 @@ function parse({ results, points, charters, drivers, stages, penalties }) {
 
   const RACE = { id: /^скв/, date: /^дата/, no: /^номер/, track: /^этап/, counted: /^зач/ };
   const races = new Map();
-  const mk = r => ({ id: r.id, date: r.date, no: +r.no || 0, track: r.track, counted: isTrue(r.counted), note: '', penalties: [], rows: [] });
+  const mk = r => ({ id: r.id, date: normDate(r.date), no: +r.no || 0, track: r.track, counted: isTrue(r.counted), note: '', penalties: [], rows: [] });
   for (const r of sheetRows(stages, { ...RACE, 'note?': /^примеч/ }, 'Этапы')) if (r.track) races.set(r.id, { ...mk(r), note: r.note });
   for (const r of sheetRows(results, { ...RACE, pos: /^место/, 'dnf?': /^dnf/, who: /^гонщ/, laps: /^лидир/, 'time?': /^общее время|^время/, 'lap?': /^лучш/ }, 'Результаты')) {
     const who = resolve(r.who);
@@ -153,9 +166,9 @@ function parse({ results, points, charters, drivers, stages, penalties }) {
   // Чартеры: после служебных колонок идут сезоны (заголовок — дата);
   // колонка без заголовка, но с отметками — следующий сезон
   const ch = sheetRows(charters, { maker: /^постав/, team: /^команд/, 'full?': /^фулл|^full/, num: /^№$/, driver: /^гонщ/ }, 'Чартеры');
-  const cols = ch.head.map((h, i) => i > ch.last && (/^\d{1,2}[./]\d{1,2}/.test(h) ? h : !h && ch.some(r => isTrue(r._r[i])) ? NEXT : null));
+  const cols = ch.head.map((h, i) => i > ch.last && ((yearDates ? DATE_Y : /^\d{1,2}[./]\d{1,2}/).test(h) ? normDate(h) : !h && ch.some(r => isTrue(r._r[i])) ? NEXT : null));
   const entries = ch.filter(r => r.num).map(r => ({
-    maker: r.maker, team: r.team, num: r.num, driver: resolve(r.driver),
+    maker: r.maker, team: r.team, num: r.num, driver: cols.some(Boolean) ? resolve(r.driver) : '', // сезонов на листе нет — состав ещё не заполнен
     full: isTrue(r.full), // фулл-тайм: на машину выдан чартер
     on: Object.fromEntries(cols.map((c, i) => c && [c, isTrue(r._r[i])]).filter(Boolean)),
   }));
@@ -251,11 +264,10 @@ function build(P) {
   const by = new Map();
   for (const s of list) by.has(s.date) ? by.get(s.date).push(s) : by.set(s.date, [s]);
   for (const d of P.charterDates) if (!by.has(d)) by.set(d, []); // сезон из чартеров, гонок ещё нет
-  const today = new Date(), todayKey = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}`;
   const seasons = [...by].sort(([a], [b]) => dateKey(a) - dateKey(b)).map(([date, stages], i) => ({ key: date, n: i + 1, date, ...summarize(stages) }));
   const titles = {}, rank = {};
   for (const s of seasons) {
-    s.live = s.date === todayKey || !s.list.length; // сегодняшний или ещё не начатый сезон — не доигран
+    s.live = isToday(s.date) || !s.list.length; // сегодняшний или ещё не начатый сезон — не доигран
     s.champ = s.standings[0];
     s.champs = s.standings.filter(d => d.rank === 1).map(d => d.who);
     if (!s.live) for (const w of s.champs) titles[w] = (titles[w] || 0) + 1;
@@ -292,7 +304,7 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 const zero = n => n || '<span class="muted">0</span>';
 const nm = id => DATA.names[id] || id;
 const trackName = t => String(t).replace(/\s*\([^)]*\)/g, '').trim();
-const raceName = s => `${trackName(s.track)} · ${s.date}`;
+const raceName = s => `${trackName(s.track)} · ${dm(s.date)}`;
 const tipAttr = lines => `data-tip="${esc(lines.filter(Boolean).join('\n'))}"`;
 const plink = id => `<a class="lnk" href="#" data-pilot="${esc(id)}">${esc(nm(id))}</a>`;
 const tlink = (team, label) => `<a class="lnk tl" href="#" data-team="${esc(team)}" style="--c:${teamStyle(team).color}">${esc(label ?? teamStyle(team).short)}</a>`;
@@ -322,7 +334,7 @@ const statTiles = (st, extra = '') => `<div class="tiles">${extra}
 const timeline = items => `<div class="tl-row">${items.map(i => `<div class="tl-item${i.sel ? ' sel' : ''}${i.empty ? ' empty' : ''}"${i.at && i.at !== NEXT ? ` data-at="${esc(i.at)}" data-go-season="${esc(i.at)}"${tipAttr([i.at === cur ? 'Выбранный сезон' : 'Показать этот сезон'])}` : ''} style="--c:${i.color || 'var(--line-off)'}">
   <span class="tl-top">${i.top}</span><span class="tl-main">${i.main}</span><span class="tl-sub">${i.sub || '&nbsp;'}</span></div>`).join('')}</div>`;
 
-let DATA, V, cur = null, tab = null, charts = [], dcharts = [], picked = new Map(), hideEmpty = true, pilotsMode = 'cards', chartersMode = 'grid';
+let champ = null, DATA, V, cur = null, tab = null, charts = [], dcharts = [], picked = new Map(), hideEmpty = true, pilotsMode = 'cards', chartersMode = 'grid';
 
 // ---------- таблицы: сортировка и максимум колонки ----------
 const cellVal = td => td ? (td.dataset.v ?? td.textContent.trim()) : '';
@@ -427,8 +439,8 @@ document.addEventListener('click', e => {
 
 // ---------- навигация ----------
 function readHash() {
-  const h = new URLSearchParams(location.hash.slice(1));
-  return { tab: h.get('tab') || 'seasons', season: h.get('season'), pilot: h.get('pilot'), team: h.get('team'), car: h.get('car'), race: h.get('race'), help: h.get('help'), cmp: h.get('cmp') };
+  const h = new URLSearchParams(location.hash.slice(1)), c = h.get('c');
+  return { c: Object.hasOwn(CHAMPS, c) ? c : c === null && [...h].length ? LEGACY_CHAMP : DEFAULT_CHAMP, tab: h.get('tab') || 'seasons', season: h.get('season'), pilot: h.get('pilot'), team: h.get('team'), car: h.get('car'), race: h.get('race'), help: h.get('help'), cmp: h.get('cmp') };
 }
 const NO_MODAL = { pilot: null, team: null, car: null, race: null, help: null, cmp: null };
 const MODAL_KEYS = Object.keys(NO_MODAL);
@@ -446,16 +458,17 @@ function go(patch) {
   location.hash = new URLSearchParams(Object.entries(h).filter(([, v]) => v)).toString();
 }
 function route() {
-  if (!DATA) return;
   const h = readHash();
-  const season = h.season === 'all' || DATA.seasons.some(s => s.key === h.season) ? h.season : (DATA.seasons.findLast(s => s.list.length) || DATA.seasons.at(-1)).key;
+  if (h.c !== champ) selectChamp(h.c);
+  if (!DATA) return;
+  const season = h.season === 'all' || DATA.seasons.some(s => s.key === h.season) ? h.season : (DATA.seasons.findLast(s => s.list.length) || DATA.seasons.at(-1))?.key ?? 'all';
   if (h.tab !== tab || season !== cur) { tab = h.tab; cur = season; renderSeasonBar(); renderMain(); }
   if (h.pilot && (DATA.pilots.has(h.pilot) || DATA.entries.some(e => e.driver === h.pilot))) openPilot(h.pilot);
   else if (h.team && DATA.teams.has(h.team)) openTeam(h.team);
   else if (h.car && DATA.entries.some(e => e.num === h.car)) openCar(h.car);
   else if (h.race && DATA.list.some(s => s.id === h.race)) openRace(h.race);
   else if (h.help) openHelp();
-  else if (h.cmp) openCompare(...h.cmp.split('|'));
+  else if (h.cmp && DATA.pilots.size > 1) openCompare(...h.cmp.split('|'));
   else if (dlg.open) dlg.close();
 }
 window.addEventListener('hashchange', route);
@@ -476,7 +489,7 @@ document.addEventListener('click', e => {
   go({ ...NO_MODAL, ...season, [key]: d[key] || '1' });
 });
 const dlg = document.getElementById('dlg');
-dlg.addEventListener('close', () => { backStack = []; document.title = BASE_TITLE; dcharts.forEach(c => c.destroy()); dcharts = []; tipEl.hidden = true; const h = readHash(); if (MODAL_KEYS.some(k => h[k])) go(NO_MODAL); });
+dlg.addEventListener('close', () => { backStack = []; document.title = baseTitle(); dcharts.forEach(c => c.destroy()); dcharts = []; tipEl.hidden = true; if (!DATA) return; /* смена чемпионата: окно из ссылки откроется после загрузки */ const h = readHash(); if (MODAL_KEYS.some(k => h[k])) go(NO_MODAL); });
 
 // «← Назад» в окне: возврат к предыдущему пилоту / команде / машине / гонке
 let backStack = [];
@@ -487,7 +500,7 @@ backBtn.addEventListener('click', () => {
 });
 
 // Поделиться окном: на телефоне — системное меню «Поделиться», иначе — ссылка в буфер обмена
-const BASE_TITLE = document.title;
+const baseTitle = () => `OG NASCAR Чемпионат · ${CHAMPS[champ].title}`;
 document.getElementById('dlg-share').addEventListener('click', async () => {
   const url = location.href, title = document.title;
   if (touch.matches && navigator.share) {
@@ -562,7 +575,7 @@ document.addEventListener('keydown', e => {
 function seasonSwitched(key) {
   const s = DATA.seasons.find(x => x.key === key);
   pulseSeason = true;
-  toast(`Переключено на сезон ${s.n} · ${s.date}`);
+  toast(`Переключено на сезон ${s.n} · ${dm(s.date)}`);
 }
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
@@ -576,7 +589,7 @@ function showDialog(html) {
   makeFocusable(body);
   const title = body.querySelector('.dtitle');
   if (title) { title.id = 'dlg-title'; dlg.setAttribute('aria-labelledby', 'dlg-title'); } else dlg.removeAttribute('aria-labelledby');
-  document.title = title ? `${title.textContent.trim()} — OG NASCAR ` : BASE_TITLE; // вкладка, закладки и «Поделиться» с названием окна
+  document.title = title ? `${title.textContent.trim()} — OG ${CHAMPS[champ].title}` : baseTitle(); // вкладка, закладки и «Поделиться» с названием окна
   backBtn.hidden = !backStack.length;
   if (!dlg.open) dlg.showModal();
   if (!toastEl.hidden) dlg.appendChild(toastEl); // уведомление — поверх окна, а не под затемнением
@@ -588,7 +601,7 @@ function renderSeasonBar() {
   requestAnimationFrame(setBarsH);
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
   // «Сезон » прячется на телефоне: остаётся «4 · 17/09»
-  const items = [{ key: 'all', label: 'Все<span class="sl"> сезоны</span>' }, ...[...DATA.seasons].reverse().map(s => ({ key: s.key, label: `<span class="sl">Сезон </span>${s.n} · ${esc(s.date)}` }))];
+  const items = [{ key: 'all', label: 'Все<span class="sl"> сезоны</span>' }, ...[...DATA.seasons].reverse().map(s => ({ key: s.key, label: `<span class="sl">Сезон </span>${s.n} · ${esc(dm(s.date))}` }))];
   document.getElementById('seasonbar').innerHTML = items.map(i => `<button data-season="${esc(i.key)}" aria-pressed="${i.key === cur}">${i.label}</button>`).join('');
   for (const bar of document.querySelectorAll('#nav, #seasonbar')) {
     const on = bar.querySelector('[aria-pressed="true"]');
@@ -629,6 +642,7 @@ function renderMain() {
   const app = document.getElementById('app');
   const views = { seasons: viewSeasons, pilots: viewPilots, teams: viewTeams, makers: viewMakers, charters: viewCharters };
   if (!views[tab]) tab = 'seasons';
+  if (!DATA.seasons.length) { app.innerHTML = `<section class="first">${emptyState('🏁', 'Гонок пока нет', 'Результаты появятся здесь после первой гонки')}</section>`; return; }
   app.innerHTML = views[tab]();
   enhanceTables(app);
   makeFocusable(app);
@@ -665,7 +679,7 @@ function viewSeasons() {
     <div class="hall">${[...seasons].reverse().map(s => {
     const r = s.standings.find(d => d.rank > 1);
     return `<button class="card champ${s.key === cur ? ' sel' : ''}" data-season="${esc(s.key)}">
-        <span class="top"><span>Сезон ${s.n} · ${esc(s.date)}</span><span>${s.counted.length} ${plural(s.counted.length, 'гонка', 'гонки', 'гонок')}</span></span>
+        <span class="top"><span>Сезон ${s.n} · ${esc(dm(s.date))}</span><span>${s.counted.length} ${plural(s.counted.length, 'гонка', 'гонки', 'гонок')}</span></span>
         <span class="label">${s.live ? 'Лидирует (сезон идёт)' : '🏆 Чемпион'}</span>
         <span class="num">${s.champs.map(w => esc(nm(w))).join(', ') || '—'}</span>
         <span class="hint">${s.champ ? `${s.champ.pts} очк.` : ''}${r ? ` · +${s.champ.pts - r.pts} к ${esc(nm(r.who))}` : ''}</span>
@@ -715,7 +729,7 @@ function viewSeasons() {
   <section id="s-results">
     <h2>Результаты по гонкам</h2>
     <div class="card scroll"><table class="data nomax matrix sticky">
-      <thead>${isAll ? `<tr class="grp-head"><th colspan="3"></th>${seasons.map((se, i) => `<th colspan="${se.list.length}" class="${i ? 'sep' : ''}"><a href="#" data-season="${esc(se.key)}">Сезон ${se.n} · ${esc(se.date)}</a></th>`).join('')}</tr>` : ''}<tr><th data-best="none" data-rankcol>Место</th><th data-best="none">Гонщик</th><th class="r" data-best="none">Очки</th>${list.map(s => `<th class="${s.counted ? '' : 'off'}${sep(s)}" data-best="min">${head(s)}</th>`).join('')}</tr></thead>
+      <thead>${isAll ? `<tr class="grp-head"><th colspan="3"></th>${seasons.map((se, i) => `<th colspan="${se.list.length}" class="${i ? 'sep' : ''}"><a href="#" data-season="${esc(se.key)}">Сезон ${se.n} · ${esc(dm(se.date))}</a></th>`).join('')}</tr>` : ''}<tr><th data-best="none" data-rankcol>Место</th><th data-best="none">Гонщик</th><th class="r" data-best="none">Очки</th>${list.map(s => `<th class="${s.counted ? '' : 'off'}${sep(s)}" data-best="min">${head(s)}</th>`).join('')}</tr></thead>
       <tbody>${st.map(d => `<tr><td class="pos${medal(d.rank)}" data-v="${d.rank}">${d.rank}</td><td class="drv" data-v="${esc(nm(d.who))}">${plink(d.who)}</td><td class="r pts" data-v="${d.pts}">${d.pts}</td>${list.map(s => {
         const r = s.rows.find(x => x.who === d.who);
         if (!r) return `<td class="muted${sep(s)}" data-v="">·</td>`;
@@ -739,11 +753,11 @@ function viewSeasons() {
 
   <section id="s-races">
     <h2>Гонки</h2>
-    ${(isAll ? seasons.map(se => ({ se, races: se.list })) : [{ races: list }]).map(({ se, races }) => `${se ? `<div class="season-group"><div class="season-head"><span class="sh-title">Сезон ${se.n} · ${esc(se.date)}</span><span class="sh-meta">${se.counted.length} ${plural(se.counted.length, 'гонка', 'гонки', 'гонок')}${se.champs.length ? ` · ${se.live ? 'лидирует' : '🏆'} ${se.champs.map(plink).join(', ')}` : ''}</span></div>` : ''}
+    ${(isAll ? seasons.map(se => ({ se, races: se.list })) : [{ races: list }]).map(({ se, races }) => `${se ? `<div class="season-group"><div class="season-head"><span class="sh-title">Сезон ${se.n} · ${esc(dm(se.date))}</span><span class="sh-meta">${se.counted.length} ${plural(se.counted.length, 'гонка', 'гонки', 'гонок')}${se.champs.length ? ` · ${se.live ? 'лидирует' : '🏆'} ${se.champs.map(plink).join(', ')}` : ''}</span></div>` : ''}
     <div class="stages">${races.map(s => {
         const most = s.rows.filter(r => r.most), perfect = s.rows.find(r => r.perfect);
         return `<div class="card stage" data-at="${esc(s.date)}" data-race="${esc(s.id)}">
-        <div class="top"><span>${esc(s.date)}</span><span class="badge ${s.counted ? '' : 'off'}">${s.counted ? `${s.rows.length} ${plural(s.rows.length, 'участник', 'участника', 'участников')}` : 'вне зачёта'}</span></div>
+        <div class="top"><span>${esc(dm(s.date))}</span><span class="badge ${s.counted ? '' : 'off'}">${s.counted ? `${s.rows.length} ${plural(s.rows.length, 'участник', 'участника', 'участников')}` : 'вне зачёта'}</span></div>
         <h3><a href="#" class="racelink" data-race="${esc(s.id)}">${esc(trackName(s.track))} ›</a></h3>
         <ol>${s.rows.slice(0, 3).map(r => `<li><span><b class="p${r.pos}">${r.pos}</b>${plink(r.who)}${r.dnf ? ' <i class="mk dnf static">✕</i>' : ''}</span><span class="muted">+${r.pts}</span></li>`).join('')}</ol>
         ${perfect ? `<div class="note perfect-note">✦ Идеальная гонка — ${plink(perfect.who)}</div>` : ''}
@@ -837,6 +851,7 @@ function teamScope() {
 function viewTeams() {
   const list = teamScope();
   const season = seasonOf();
+  if (!list.length) return `<section class="first"><h2>Командный зачёт · ${scopeLabel()}</h2>${emptyState('🏎', 'Командных результатов пока нет', 'Они появятся, когда пилоты проедут гонку и будут отмечены в чартерах этого сезона')}</section>`;
   // пилоты карточки: в сезоне — числившиеся за командой в нём; во «Всех сезонах» — все, кто провёл за неё хотя бы сезон.
   // Выделены (и идут первыми) выезжавшие в выбранном сезоне, во «Всех сезонах» — в последнем; остальные серые
   const pilotsOf = t => {
@@ -870,6 +885,7 @@ function viewTeams() {
 }
 after.teams = () => {
   const list = teamScope();
+  if (!list.length) return;
   const pilots = [...new Set(list.flatMap(x => scopeRows(x.t.rows).map(r => r.who)))];
   const ptsOf = (x, w) => statsOf(scopeRows(x.t.rows).filter(r => r.who === w)).pts;
   charts.push(new Chart(document.getElementById('teamchart'), {
@@ -899,7 +915,7 @@ function openTeam(name) {
   const cols = [...DATA.charterDates, ...(DATA.hasNext ? [NEXT] : [])];
   showDialog(`
     <div class="dhead" style="--c:${t.color}"><p class="eyebrow">Команда · ${[...t.makers].map(makerLogo).join(' ')} · ${scopeLabel()}</p><h2 class="dtitle tl-title">${teamLogo(t.name)}${esc(t.name)}</h2></div>
-    ${statTiles(statsOf(rows), tile('Титулы пилотов', titles.length, titles.map(s => `${s.champs.filter(w => chOf(w, s.date)?.team === name).map(w => esc(nm(w))).join(', ')} (${esc(s.date)})`).join(', ') || 'пока без титулов', true))}
+    ${statTiles(statsOf(rows), tile('Титулы пилотов', titles.length, titles.map(s => `${s.champs.filter(w => chOf(w, s.date)?.team === name).map(w => esc(nm(w))).join(', ')} (${esc(dm(s.date))})`).join(', ') || 'пока без титулов', true))}
     <h3>Пилоты</h3>
     <div class="chiprow">${[...nowSet].map(chip).join('')}</div>
     ${who.some(w => !nowSet.has(w)) ? `<p class="mini-label">Раньше</p><div class="chiprow">${who.filter(w => !nowSet.has(w)).map(chip).join('')}</div>` : ''}
@@ -916,7 +932,7 @@ function openTeam(name) {
     <h3>Командный зачёт по сезонам</h3>
     <div class="scroll"><table class="data"><thead><tr><th data-best="none">Сезон</th><th class="r" data-best="none">Место</th><th class="r" data-best="none">Очки</th><th class="r">Победы</th><th data-best="none">Пилоты</th></tr></thead><tbody>
     ${seasons.map(s => {
-    const x = DATA.teamRank[s.date][name]; return x ? `<tr class="${s.key === cur ? 'sel' : ''}" data-at="${esc(s.date)}"><td data-v="${s.n}">Сезон ${s.n} · ${esc(s.date)}</td><td class="r pos${medal(x.rank)}" data-v="${x.rank}">${x.rank}</td><td class="r">${x.pts}</td><td class="r">${zero(x.wins)}</td>
+    const x = DATA.teamRank[s.date][name]; return x ? `<tr class="${s.key === cur ? 'sel' : ''}" data-at="${esc(s.date)}"><td data-v="${s.n}">Сезон ${s.n} · ${esc(dm(s.date))}</td><td class="r pos${medal(x.rank)}" data-v="${x.rank}">${x.rank}</td><td class="r">${x.pts}</td><td class="r">${zero(x.wins)}</td>
       <td>${[...new Set(t.rows.filter(r => r.race.date === s.date).map(r => r.who))].map(plink).join(', ')}</td></tr>` : '';
   }).join('')}</tbody></table></div>
   `);
@@ -967,7 +983,7 @@ after.makers = () => {
       y: { grid: { color: css('--grid') }, border: { display: false }, ticks: { color: css('--muted'), precision: 0, callback: title } }
     },
   });
-  const labels = seasons.map(s => `Сезон ${s.n} · ${s.date}`);
+  const labels = seasons.map(s => `Сезон ${s.n} · ${dm(s.date)}`);
   charts.push(new Chart(document.getElementById('mkshare'), {
     type: 'bar',
     data: { labels, datasets: ms.map(m => ({ label: m.name, data: seasons.map((s, i) => totals[i] ? +(per(m, s).pts / totals[i] * 100).toFixed(1) : 0), backgroundColor: seasons.map((_, i) => alpha(css(MAKER_VAR[m.name] || '--line-off'), i)), borderColor: css('--surface'), borderWidth: 2, borderSkipped: false, stack: 's' })) },
@@ -984,6 +1000,7 @@ after.makers = () => {
 function viewCharters() {
   const { entries, charterDates, hasNext, rank, seasons } = DATA;
   const cols = [...charterDates, ...(hasNext ? [NEXT] : [])];
+  if (!cols.length) return `<section class="first"><h2>Чартеры</h2>${emptyState('📋', 'Чартеры ещё не заполнены', 'Номера и пилоты появятся, когда в таблице отметят состав на сезон')}</section>`;
   const nums = [...new Set(entries.map(e => e.num))].sort((a, b) => a - b);
   const rows = nums.map(n => ({ n, es: entries.filter(e => e.num === n) }))
     .filter(r => !hideEmpty || r.es.some(e => e.driver && cols.some(c => e.on[c])));
@@ -1011,7 +1028,7 @@ function viewCharters() {
     <div class="head-row"><h2>Чартеры</h2>${seg}</div>
     <div class="head-row"><label class="check"><input type="checkbox" id="hide-empty" ${hideEmpty ? 'checked' : ''}> Скрыть номера без пилотов</label><span class="legend-row" style="margin:0 0 12px"><span><i class="ftb" title="Фулл-тайм: чартер выдан">FT</i> фулл-тайм — на машину выдан чартер</span></span></div>
     <div class="card scroll"><table class="cm">
-      <thead><tr><th>№</th>${cols.map(c => `<th class="${cls(c)}">${c === NEXT ? 'След. сезон<small>план</small>' : `${esc(c)}<small>сезон ${(seasons.find(s => s.date === c)?.n) ?? '—'}</small>`}</th>`).join('')}</tr></thead>
+      <thead><tr><th>№</th>${cols.map(c => `<th class="${cls(c)}">${c === NEXT ? 'След. сезон<small>план</small>' : `${esc(dm(c))}<small>сезон ${(seasons.find(s => s.date === c)?.n) ?? '—'}</small>`}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(({ n, es }) => `<tr><th scope="row">№${esc(n)}</th>${cols.map(c => {
     const e = es.find(x => x.on[c] && x.driver) || es.find(x => x.on[c]);
     const any = e || es[0];
@@ -1048,14 +1065,14 @@ function openCar(num) {
     const d = e?.driver && rank[c]?.[e.driver];
     return {
       at: c, color: e ? teamStyle(e.team).color : '', sel: c === cur, empty: !e?.driver,
-      top: c === NEXT ? 'След. сезон' : `Сезон ${seasons.find(s => s.date === c)?.n ?? ''} · ${esc(c)}`,
+      top: c === NEXT ? 'След. сезон' : `Сезон ${seasons.find(s => s.date === c)?.n ?? ''} · ${esc(dm(c))}`,
       main: e?.driver ? plink(e.driver) : '<span class="muted">свободен</span>',
       sub: e ? `${ftBadge(e)}${esc(teamStyle(e.team).short)}${d ? ` · P${d.rank} · ${d.pts}` : ''}${champs[c]?.includes(e.driver) ? ' 🏆' : ''}` : ''
     };
   }))}
     <h3>Гонки</h3>
     ${rows.length ? `<div class="scroll"><table class="data"><thead><tr><th data-best="none">Гонка</th><th data-best="none">Пилот</th><th class="c" data-best="none">Место</th><th class="r" data-best="none">Очки</th></tr></thead><tbody>
-      ${rows.map(r => `<tr class="${r.race.counted ? '' : 'off'}" data-at="${esc(r.race.date)}"><td data-v="${r.race.id}">${rlink(r.race)}<small class="maker-sub">${esc(r.race.date)}</small></td><td data-v="${esc(nm(r.who))}">${plink(r.who)}</td><td class="c" data-v="${r.pos}"><span class="cell sm ${posCls(r.pos)}">${r.pos}</span></td><td class="r" data-v="${r.pts}">${r.race.counted ? r.pts : '<span class="muted">вне зачёта</span>'}</td></tr>`).join('')}
+      ${rows.map(r => `<tr class="${r.race.counted ? '' : 'off'}" data-at="${esc(r.race.date)}"><td data-v="${r.race.id}">${rlink(r.race)}<small class="maker-sub">${esc(dm(r.race.date))}</small></td><td data-v="${esc(nm(r.who))}">${plink(r.who)}</td><td class="c" data-v="${r.pos}"><span class="cell sm ${posCls(r.pos)}">${r.pos}</span></td><td class="r" data-v="${r.pts}">${r.race.counted ? r.pts : '<span class="muted">вне зачёта</span>'}</td></tr>`).join('')}
     </tbody></table></div>` : emptyState('🏁', 'На этой машине ещё не выезжали', 'Гонки появятся здесь после первого старта')}
   `);
 }
@@ -1077,14 +1094,14 @@ function openPilot(who) {
     const e = chOf(who, c), d = rank[c]?.[who], s = seasons.find(x => x.date === c);
     return {
       at: c, color: e ? teamStyle(e.team).color : '', sel: c === cur, empty: !e && !d,
-      top: c === NEXT ? 'След. сезон' : `Сезон ${s?.n ?? ''} · ${esc(c)}`,
+      top: c === NEXT ? 'След. сезон' : `Сезон ${s?.n ?? ''} · ${esc(dm(c))}`,
       main: d ? `<span class="tl-rank${medal(d.rank)}">P${d.rank}</span> ${d.pts} очк.${s?.champs.includes(who) && !s.live ? ' 🏆' : ''}` : c === NEXT && e ? 'заявлен' : '<span class="muted">—</span>',
       sub: e ? `#${esc(e.num)} ${tlink(e.team)} ${makerLogo(e.maker)}` : d ? 'без чартера' : ''
     };
   }).filter(i => !i.empty))}
     ${!st.starts && seasonOf() ? emptyState('🏎', `В сезоне ${seasonOf().n} не выступал`, 'Выберите «Все сезоны» или другой сезон, чтобы увидеть результаты') : ''}
     ${my.length ? pilotRaces(my) : ''}
-    ${pens.length ? `<h3>Штрафы</h3><ul class="plain">${pens.map(r => `<li>${rlink(r.race)} ${esc(r.race.date)}: −${r.penalty} (финиш ${r.origPos} → ${r.pos})${r.penaltyNote ? ` — ${esc(r.penaltyNote)}` : ''}</li>`).join('')}</ul>` : ''}
+    ${pens.length ? `<h3>Штрафы</h3><ul class="plain">${pens.map(r => `<li>${rlink(r.race)} ${esc(dm(r.race.date))}: −${r.penalty} (финиш ${r.origPos} → ${r.pos})${r.penaltyNote ? ` — ${esc(r.penaltyNote)}` : ''}</li>`).join('')}</ul>` : ''}
   `);
 }
 
@@ -1133,7 +1150,7 @@ function openCompare(a, b) {
     ${h2h.length ? `<div class="h2h"><span class="h2h-n">${aw}</span><div class="h2h-bar"><i style="flex:${aw || 0.001};background:${color(a)}"></i><i style="flex:${bw || 0.001};background:${color(b)}"></i></div><span class="h2h-n">${bw}</span></div>
       <p class="h2h-cap">Кто финишировал выше в ${h2h.length} ${plural(h2h.length, 'общей гонке', 'общих гонках', 'общих гонках')}</p>
       <details class="h2h-list"><summary>Все очные гонки</summary><div class="scroll"><table class="data nomax"><thead><tr><th data-best="none">Гонка</th><th class="c">${esc(nm(a))}</th><th class="c">${esc(nm(b))}</th></tr></thead><tbody>
-      ${h2h.map(x => `<tr data-at="${esc(x.race.date)}"><td data-v="${x.race.id}">${rlink(x.race)} <span class="muted">${esc(x.race.date)}</span></td><td class="c" data-v="${x.ra.pos}"><span class="cell sm ${posCls(x.ra.pos)}">${x.ra.pos}</span></td><td class="c" data-v="${x.rb.pos}"><span class="cell sm ${posCls(x.rb.pos)}">${x.rb.pos}</span></td></tr>`).join('')}
+      ${h2h.map(x => `<tr data-at="${esc(x.race.date)}"><td data-v="${x.race.id}">${rlink(x.race)} <span class="muted">${esc(dm(x.race.date))}</span></td><td class="c" data-v="${x.ra.pos}"><span class="cell sm ${posCls(x.ra.pos)}">${x.ra.pos}</span></td><td class="c" data-v="${x.rb.pos}"><span class="cell sm ${posCls(x.rb.pos)}">${x.rb.pos}</span></td></tr>`).join('')}
       </tbody></table></div></details>`
       : emptyState('🤝', 'Ещё не встречались на трассе', 'Очные встречи появятся, когда оба пилота стартуют в одной зачётной гонке')}
   `);
@@ -1282,35 +1299,60 @@ const skeleton = () => `<div class="skel" aria-busy="true" aria-label="Загр�
   <i class="skel-h"></i>
   <div class="card skel-rows">${'<i></i>'.repeat(8)}</div>
 </div>`;
-async function load() {
-  const btn = document.getElementById('reload'), first = !DATA;
-  btn.disabled = true; btn.classList.add('loading');
-  if (first) document.getElementById('app').innerHTML = skeleton();
-  try {
-    const keys = Object.keys(GIDS);
-    const sheets = Object.fromEntries((await Promise.all(keys.map(k => sheet(GIDS[k])))).map((s, i) => [keys[i], s]));
-    const next = build(parse(sheets));
-    if (!next.seasons.length) throw new Error('в таблице пока нет результатов');
-    DATA = next;
-    const { seasons, all } = DATA;
-    document.getElementById('subtitle').textContent =
-      `${seasons.length} ${plural(seasons.length, 'сезон', 'сезона', 'сезонов')} · ${all.counted.length} ${plural(all.counted.length, 'зачётная гонка', 'зачётные гонки', 'зачётных гонок')} · ${all.standings.length} ${plural(all.standings.length, 'пилот', 'пилота', 'пилотов')} · ${DATA.teams.size} ${plural(DATA.teams.size, 'команда', 'команды', 'команд')}`;
-    // дата данных — по последнему сезону и последней гонке, а не по времени открытия страницы
-    const last = DATA.list.at(-1), upd = document.getElementById('updated');
-    const time = new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
-    upd.textContent = `Обновлено в ${time} · данные на ${DATA.lastDate} · последняя гонка — ${trackName(last.track)}`;
-    tab = null; route();
-    if (!first) toast('Данные обновлены');
-  } catch (e) {
-    console.error(e);
-    // при первой загрузке — сообщение вместо страницы; при обновлении — страница остаётся, ошибка уведомлением
-    if (first) document.getElementById('app').innerHTML = `<div class="status">Не удалось загрузить таблицу: ${esc(e.message)}</div>`;
-    else toast('Не удалось обновить: ' + e.message);
-  } finally {
-    btn.disabled = false; btn.classList.remove('loading');
-  }
+// Чемпионаты грузятся по мере открытия и остаются в памяти; «Обновить» перечитывает открытый
+const cache = {}, pending = {};
+const reloadBtn = document.getElementById('reload');
+function renderHead() {
+  document.querySelectorAll('#champs [data-champ]').forEach(b => b.setAttribute('aria-pressed', b.dataset.champ === champ));
+  reloadBtn.disabled = !!pending[champ]; reloadBtn.classList.toggle('loading', !!pending[champ]);
+  const sub = document.getElementById('subtitle'), upd = document.getElementById('updated');
+  if (!DATA) { sub.innerHTML = '<span class="skel-line"></span>'; upd.textContent = ''; return; }
+  const { seasons, all } = DATA;
+  sub.textContent =
+    `${seasons.length} ${plural(seasons.length, 'сезон', 'сезона', 'сезонов')} · ${all.counted.length} ${plural(all.counted.length, 'зачётная гонка', 'зачётные гонки', 'зачётных гонок')} · ${all.standings.length} ${plural(all.standings.length, 'пилот', 'пилота', 'пилотов')} · ${DATA.teams.size} ${plural(DATA.teams.size, 'команда', 'команды', 'команд')}`;
+  // дата данных — по последнему сезону и последней гонке, а не по времени открытия страницы
+  const last = DATA.list.at(-1);
+  const time = DATA.loadedAt.toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
+  upd.textContent = `Обновлено в ${time}${DATA.lastDate ? ` · данные на ${dm(DATA.lastDate)}` : ''}${last ? ` · последняя гонка — ${trackName(last.track)}` : ''}`;
 }
-document.getElementById('reload').addEventListener('click', load);
+function selectChamp(c) {
+  champ = c; DATA = cache[c]; cur = tab = null; picked = new Map(); backStack = [];
+  hideTip();
+  document.title = baseTitle();
+  renderHead();
+  if (DATA) return;
+  if (dlg.open) dlg.close();
+  charts.forEach(x => x.destroy()); charts = [];
+  document.getElementById('seasonbar').innerHTML = '';
+  document.getElementById('app').innerHTML = skeleton();
+  load();
+}
+async function load() {
+  const c = champ, first = !cache[c];
+  if (pending[c]) return; // уже грузится — покажется, когда придёт
+  pending[c] = true;
+  if (first) document.getElementById('app').innerHTML = skeleton();
+  renderHead();
+  let error;
+  try {
+    const { sheet: id, gids } = CHAMPS[c], keys = Object.keys(gids);
+    const sheets = Object.fromEntries((await Promise.all(keys.map(k => sheet(id, gids[k])))).map((s, i) => [keys[i], s]));
+    cache[c] = Object.assign(build(parse(sheets, CHAMPS[c])), { loadedAt: new Date() });
+  } catch (e) { console.error(e); error = e; }
+  delete pending[c];
+  if (c !== champ) return; // пока грузилось, открыли другой чемпионат
+  if (!error) { DATA = cache[c]; tab = null; }
+  renderHead();
+  // при первой загрузке — сообщение вместо страницы; при обновлении — страница остаётся, ошибка уведомлением
+  if (error && first) document.getElementById('app').innerHTML = `<div class="status">Не удалось загрузить таблицу: ${esc(error.message)}</div>`;
+  else if (error) toast('Не удалось обновить: ' + error.message);
+  else { route(); if (!first) toast('Данные обновлены'); }
+}
+reloadBtn.addEventListener('click', load);
+document.getElementById('champs').addEventListener('click', e => {
+  const c = e.target.closest('[data-champ]')?.dataset.champ;
+  if (c && c !== champ) go({ ...NO_MODAL, season: null, c });
+});
 // ---------- тема ----------
 const themeBtn = document.getElementById('theme');
 function applyTheme(t, save) {
@@ -1327,4 +1369,4 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
   let saved; try { saved = localStorage.getItem('theme'); } catch { }
   if (!saved) applyTheme(e.matches ? 'dark' : 'light');
 });
-load();
+route();

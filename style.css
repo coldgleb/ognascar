@@ -176,6 +176,8 @@ section.first { margin-top: 0; }
 .head-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .head-row h2 { margin: 0; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.champs { margin-top: 10px; }
+.champs button { white-space: nowrap; }
 .seg button { border: 0; border-radius: 0; font-size: 13px; }
 .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 th small { display: block; font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
