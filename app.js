@@ -25,9 +25,8 @@ const TEAM_STYLE = {
   'Phoenix Racing': ['Phoenix', '#e8743b'], 'Swan Racing': ['Swan', '#8fb8de'], 'Circle Sport': ['Circle Sport', '#a3c644'],
   'NEMCO-Jay Robinson Racing': ['NEMCO', '#c08bd9'],
 };
-// Цвет команды: из колонки «Цвет» листа «Чартеры» (первый заполненный у команды), иначе — из TEAM_STYLE
-const teamStyle = (name, sheetColors = DATA?.teamColors) => { const [short, color] = TEAM_STYLE[name] || [name.replace(/ (Racing|Motorsports)$/, ''), '#9aa3b5']; return { short, color: sheetColors?.get(name) || color }; };
-// Цвет машины: свой из строки чартера, иначе — цвет команды
+const teamStyle = name => { const [short, color] = TEAM_STYLE[name] || [name.replace(/ (Racing|Motorsports)$/, ''), '#9aa3b5']; return { short, color }; };
+// Цвет машины — из её строки в «Чартерах» (у машин одной команды разные спонсоры), иначе — цвет команды
 const carColor = e => e.color || teamStyle(e.team).color;
 // Цвет номера внутри команды: строка выбранного сезона, иначе — с пилотом, иначе — первая с этим номером
 const numColor = (es, n, at = seasonOf()?.date ?? DATA.lastDate) => { const m = es.filter(e => e.num === n); return carColor(m.find(e => e.on[at]) || m.find(e => e.driver) || m[0]); };
@@ -187,8 +186,6 @@ function parse({ results, points, charters, drivers, stages, penalties }, { year
     full: isTrue(r.full), // фулл-тайм: на машину выдан чартер
     on: Object.fromEntries(cols.map((c, i) => c && [c, isTrue(r._r[i])]).filter(Boolean)),
   }));
-  const teamColors = new Map();
-  for (const e of entries) if (e.color && !teamColors.has(e.team)) teamColors.set(e.team, e.color);
   const charterDates = [...new Set(cols.filter(c => c && c !== NEXT))].sort((a, b) => dateKey(a) - dateKey(b));
   const hasNext = cols.includes(NEXT);
 
@@ -230,7 +227,7 @@ function parse({ results, points, charters, drivers, stages, penalties }, { year
   if (unmatched.size) console.warn('Без чартера:', [...unmatched]);
   const timed = new Set(list.filter(s => s.rows.some(r => r.time != null || r.gap != null)).map(s => s.date));
   for (const s of list) s.lapsKnown = timed.has(s.date);
-  return { list, entries, teamColors, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
+  return { list, entries, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
 }
 
 function statsOf(rows) {
@@ -296,7 +293,7 @@ function build(P) {
 
   const teams = new Map(), makers = new Map();
   for (const e of entries) {
-    if (!teams.has(e.team)) teams.set(e.team, { name: e.team, makers: new Set(), entries: [], ...teamStyle(e.team, P.teamColors) });
+    if (!teams.has(e.team)) teams.set(e.team, { name: e.team, makers: new Set(), entries: [], ...teamStyle(e.team) });
     teams.get(e.team).makers.add(e.maker); teams.get(e.team).entries.push(e);
     if (e.maker && !makers.has(e.maker)) makers.set(e.maker, { name: e.maker });
   }
