@@ -20,6 +20,10 @@ const TEAM_STYLE = {
   'Germain Racing': ['Germain', '#7fc4b8'], 'BK Racing': ['BK Racing', '#e0a05a'],
   'Front Row Motorsports': ['Front Row', '#3fa9f5'], 'HScott Motorsports': ['HScott', '#b89adb'],
   'Richard Petty Motorsports': ['Petty', '#35b6ff'], 'Tommy Baldwin Racing': ['Baldwin', '#d7263d'], 'Go FAS Racing': ['Go FAS', '#f2c14e'],
+  // названия сезона 2013 (NASCAR 13)
+  'Penske Racing': ['Penske', '#ffd23f'], 'Earnhardt Ganassi Racing': ['Ganassi', '#ff7aa8'], 'FAS Lane Racing': ['FAS Lane', '#f2c14e'],
+  'Phoenix Racing': ['Phoenix', '#e8743b'], 'Swan Racing': ['Swan', '#8fb8de'], 'Circle Sport': ['Circle Sport', '#a3c644'],
+  'NEMCO-Jay Robinson Racing': ['NEMCO', '#c08bd9'],
 };
 const teamStyle = name => { const [short, color] = TEAM_STYLE[name] || [name.replace(/ (Racing|Motorsports)$/, ''), '#9aa3b5']; return { short, color }; };
 // Эмблемы команд (стилизация по логотипам 2015 года): аббревиатура на цвете команды с гоночной полосой
@@ -30,6 +34,8 @@ const TEAM_MONO = {
   'Wood Brothers Racing': 'WB', 'BK Racing': 'BK', 'Germain Racing': 'GR', 'Go Green Racing': 'GGR', 'HScott Motorsports': 'HSM',
   'JTG Daugherty Racing': 'JTG', 'Leavine Family': 'LFR', 'Philipp Parsons Racing': 'PPR',
   'Tommy Baldwin Racing': 'TBR', 'Go FAS Racing': 'GFR',
+  'Penske Racing': 'PR', 'Earnhardt Ganassi Racing': 'EGR', 'FAS Lane Racing': 'FAS', 'Phoenix Racing': 'PHX', 'Swan Racing': 'SW',
+  'Circle Sport': 'CS', 'NEMCO-Jay Robinson Racing': 'NEM',
 };
 const lightHex = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .35; };
 // Логотипы — в папке logos/, имя файла = ключ команды: logos/<ключ>.svg или logos/<ключ>.png.
@@ -41,6 +47,7 @@ const TEAM_KEY = {
   'Wood Brothers Racing': 'wbr', 'BK Racing': 'bk', 'Germain Racing': 'germain', 'Go Green Racing': 'ggr',
   'HScott Motorsports': 'hscott', 'JTG Daugherty Racing': 'jtg', 'Leavine Family': 'lfr', 'Philipp Parsons Racing': 'ppr',
   'Tommy Baldwin Racing': 'tbr', 'Go FAS Racing': 'gofas',
+  'Penske Racing': 'penske', 'Earnhardt Ganassi Racing': 'cgr', 'FAS Lane Racing': 'gofas',
 };
 // SVG не нашёлся — пробуем PNG; не нашёлся и он — показываем буквы
 function teamImgFail(img) {
