@@ -112,7 +112,7 @@ footer a { color: inherit; }
 .lnk { color: inherit; text-decoration: none; font-weight: 600; border-bottom: 1px dotted var(--muted); }
 .lnk:hover { border-bottom-style: solid; }
 .lnk.tl { border-bottom: 2px solid var(--cs); font-weight: 500; }
-.car { display: inline-block; font: italic 800 15px/1 "Fira Sans Extra Condensed", sans-serif; padding: 2px 6px 2px 5px; border-left: 3px solid var(--cs); background: color-mix(in srgb, var(--c) 18%, var(--surface)); border-radius: 3px; }
+.car { display: inline-block; box-sizing: border-box; min-width: 38px; text-align: center; white-space: nowrap; font: italic 800 15px/1 "Fira Sans Extra Condensed", sans-serif; padding: 2px 6px 2px 5px; border-left: 3px solid var(--cs); background: color-mix(in srgb, var(--c) 18%, var(--surface)); border-radius: 3px; }
 
 /* ---------- сноски ---------- */
 .matrix sup { color: var(--accent); font-weight: 700; margin-left: 2px; }
@@ -268,13 +268,16 @@ tr.sel td { background: color-mix(in srgb, var(--s1) 10%, transparent); }
 .cm td.dim, .cm th.dim { opacity: .4; }
 .cm th.sel { color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
 .cm td.sel .cc { outline: 2px solid var(--cs); }
-/* краткий вид: строка — номер, группы — команды */
-.cbg { columns: 2 140px; column-gap: 10px; padding: 6px; }
+/* краткий вид: карточки — производители, группы — команды, строка — номер */
+.cbm { padding: 10px; }
+.cbm + .cbm { margin-top: 12px; }
+.cbm-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.cbg { columns: 2 280px; column-gap: 16px; }
 .cbt { table-layout: fixed; font-size: 12px; break-inside: avoid; margin-bottom: 4px; border-bottom: 1px solid var(--grid); }
 .cbt th, .cbt td { padding: 1px 4px; line-height: 1.3; border: 0; overflow: hidden; text-overflow: ellipsis; }
-.cbt th { width: 32%; border-left: 3px solid var(--cs); vertical-align: top; white-space: normal; font-size: 10px; letter-spacing: 0; }
-.cbt td:nth-last-child(2) { width: 34px; }
-.cbt .car { font-size: 12px; padding: 0 4px; }
+.cbt th { width: 46%; border-left: 3px solid var(--cs); vertical-align: top; white-space: normal; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.cbt td:nth-last-child(2) { width: 42px; }
+.cbt .car { font-size: 12px; min-width: 32px; padding: 0 4px; }
 
 /* модалки */
 .dhead { border-left: 6px solid var(--cs, var(--border)); padding-left: 14px; margin-bottom: 16px; }
@@ -290,8 +293,8 @@ tr.sel td { background: color-mix(in srgb, var(--s1) 10%, transparent); }
 .tl-rank { font: 700 20px/1 "Fira Sans Extra Condensed", sans-serif; }
 .tl-sub { font-size: 12px; color: var(--text-2); }
 .cars { display: grid; gap: 8px; }
-.carcard { display: grid; grid-template-columns: 64px 1fr; gap: 6px 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--cs); }
-.carnum { grid-row: 1 / 3; font: italic 800 30px/1 "Fira Sans Extra Condensed", sans-serif; color: inherit; text-decoration: none; }
+.carcard { display: grid; grid-template-columns: 76px 1fr; gap: 6px 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--cs); }
+.carnum { grid-row: 1 / 3; display: flex; align-items: center; justify-content: space-between; white-space: nowrap; font: italic 800 30px/1 "Fira Sans Extra Condensed", sans-serif; color: inherit; text-decoration: none; }
 .carnum:hover { color: var(--accent); }
 .mini-tl { display: flex; flex-wrap: wrap; gap: 4px; }
 .mt { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--c) 18%, var(--surface)); }
@@ -335,7 +338,6 @@ h2 + .season-group { margin-top: 20px; }
 /* фулл-тайм (чартер) */
 .ftb { display: inline-block; font: 700 9px/1 Inter, sans-serif; font-style: normal; letter-spacing: .04em; padding: 3px 4px; border-radius: 4px; background: var(--text); color: var(--bg); vertical-align: middle; }
 .cc .ftb { position: absolute; top: 4px; right: 4px; }
-.carnum .ftb { margin-left: 6px; vertical-align: super; }
 .tl-sub .ftb { margin-right: 4px; }
 .mult { font-style: normal; font-size: .6em; font-weight: 600; opacity: .75; text-transform: none; letter-spacing: 0; }
 
