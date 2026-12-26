@@ -56,7 +56,7 @@ const TEAM_MONO = {
 };
 const lightHex = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .35; };
 // Логотипы — у каждого чемпионата своя папка, имя файла = ключ команды: logos/<13|15>/<ключ>.svg или .png.
-// Сначала пробуется SVG, затем PNG. Чего нет в logos/15, берётся из logos/13; нет и там — эмблема с буквами.
+// Сначала пробуется SVG, затем PNG. Чего нет в logos/13, берётся из logos/15; нет и там — эмблема с буквами.
 const TEAM_KEY = {
   'Hendrick Motorsports': 'hms', 'Joe Gibbs Racing': 'jgr', 'Team Penske': 'penske', 'Richard Childress Racing': 'rcr',
   'Stewart-Haas Racing': 'shr', 'Roush Fenway Racing': 'rfr', 'Chip Ganassi Racing': 'cgr', 'Richard Petty Motorsports': 'rpm',
@@ -66,10 +66,10 @@ const TEAM_KEY = {
   'Tommy Baldwin Racing': 'tbr', 'Go FAS Racing': 'gofas',
   'Penske Racing': 'penske', 'Earnhardt Ganassi Racing': 'cgr', 'FAS Lane Racing': 'gofas',
 };
-// SVG не нашёлся — пробуем PNG, затем общую папку logos/13; нет и там — показываем буквы
+// SVG не нашёлся — пробуем PNG, затем общую папку logos/15; нет и там — показываем буквы
 function teamImgFail(img) {
   if (img.src.endsWith('.svg')) img.src = img.src.slice(0, -3) + 'png';
-  else if (!img.src.includes('/logos/13/')) img.src = `logos/13/${img.src.split('/').pop().slice(0, -3)}svg`;
+  else if (!img.src.includes('/logos/15/')) img.src = `logos/15/${img.src.split('/').pop().slice(0, -3)}svg`;
   else img.parentNode.classList.add('noimg');
 }
 const teamLogo = (team, color) => {
