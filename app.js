@@ -43,8 +43,8 @@ const TEAM_MONO = {
   'Circle Sport': 'CS', 'NEMCO-Jay Robinson Racing': 'NEM',
 };
 const lightHex = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .35; };
-// Логотипы — в папке logos/, имя файла = ключ команды: logos/<ключ>.svg или logos/<ключ>.png.
-// Сначала пробуется SVG, затем PNG; нет ни того, ни другого — эмблема с буквами.
+// Логотипы — у каждого чемпионата своя папка, имя файла = ключ команды: logos/<13|15>/<ключ>.svg или .png.
+// Сначала пробуется SVG, затем PNG. Чего нет в logos/15, берётся из logos/13; нет и там — эмблема с буквами.
 const TEAM_KEY = {
   'Hendrick Motorsports': 'hms', 'Joe Gibbs Racing': 'jgr', 'Team Penske': 'penske', 'Richard Childress Racing': 'rcr',
   'Stewart-Haas Racing': 'shr', 'Roush Fenway Racing': 'rfr', 'Chip Ganassi Racing': 'cgr', 'Richard Petty Motorsports': 'rpm',
@@ -54,14 +54,15 @@ const TEAM_KEY = {
   'Tommy Baldwin Racing': 'tbr', 'Go FAS Racing': 'gofas',
   'Penske Racing': 'penske', 'Earnhardt Ganassi Racing': 'cgr', 'FAS Lane Racing': 'gofas',
 };
-// SVG не нашёлся — пробуем PNG; не нашёлся и он — показываем буквы
+// SVG не нашёлся — пробуем PNG, затем общую папку logos/13; нет и там — показываем буквы
 function teamImgFail(img) {
   if (img.src.endsWith('.svg')) img.src = img.src.slice(0, -3) + 'png';
+  else if (!img.src.includes('/logos/13/')) img.src = `logos/13/${img.src.split('/').pop().slice(0, -3)}svg`;
   else img.parentNode.classList.add('noimg');
 }
 const teamLogo = (team, color) => {
   const key = TEAM_KEY[team];
-  return `<span class="tl${key ? '' : ' noimg'}" title="${esc(team)}">${key ? `<img class="tl-img" src="logos/${key}.svg" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
+  return `<span class="tl${key ? '' : ' noimg'}" title="${esc(team)}">${key ? `<img class="tl-img" src="logos/${champ}/${key}.svg" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
 };
 const teamBadge = (team, color = teamStyle(team).color) => {
   const mono = TEAM_MONO[team] || team.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
