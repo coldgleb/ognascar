@@ -59,12 +59,11 @@ function teamImgFail(img) {
   if (img.src.endsWith('.svg')) img.src = img.src.slice(0, -3) + 'png';
   else img.parentNode.classList.add('noimg');
 }
-const teamLogo = team => {
+const teamLogo = (team, color) => {
   const key = TEAM_KEY[team];
-  return `<span class="tl${key ? '' : ' noimg'}" title="${esc(team)}">${key ? `<img class="tl-img" src="logos/${key}.svg" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team)}</span>`;
+  return `<span class="tl${key ? '' : ' noimg'}" title="${esc(team)}">${key ? `<img class="tl-img" src="logos/${key}.svg" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
 };
-const teamBadge = team => {
-  const { color } = teamStyle(team);
+const teamBadge = (team, color = teamStyle(team).color) => {
   const mono = TEAM_MONO[team] || team.split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
   const fg = lightHex(color) ? '#141414' : '#ffffff';
   return `<svg class="tlogo" viewBox="0 0 40 40" role="img" aria-label="${esc(team)}"><title>${esc(team)}</title>` +
@@ -322,9 +321,10 @@ const trackName = t => String(t).replace(/\s*\([^)]*\)/g, '').trim();
 const raceName = s => `${trackName(s.track)} · ${dm(s.date)}`;
 const tipAttr = lines => `data-tip="${esc(lines.filter(Boolean).join('\n'))}"`;
 const plink = id => `<a class="lnk" href="#" data-pilot="${esc(id)}">${esc(nm(id))}</a>`;
-const tlink = (team, label) => `<a class="lnk tl" href="#" data-team="${esc(team)}" style="--c:${teamStyle(team).color}">${esc(label ?? teamStyle(team).short)}</a>`;
+// color — если ссылка стоит при машине: подчёркивание в цвет машины
+const tlink = (team, label, color = teamStyle(team).color) => `<a class="lnk tl" href="#" data-team="${esc(team)}" style="--c:${color}">${esc(label ?? teamStyle(team).short)}</a>`;
 const rlink = s => `<a class="lnk" href="#" data-race="${esc(s.id)}">${esc(trackName(s.track))}</a>`;
-const carTag = e => e ? `<span class="car" style="--c:${carColor(e)}">#${esc(e.num)}</span> ${tlink(e.team)}` : '<span class="muted">без чартера</span>';
+const carTag = e => e ? `<span class="car" style="--c:${carColor(e)}">#${esc(e.num)}</span> ${tlink(e.team, undefined, carColor(e))}` : '<span class="muted">без чартера</span>';
 const chOf = (who, date) => DATA.entries.find(e => e.driver === who && e.on[date]) || null;
 const lastCar = who => chOf(who, DATA.lastDate) || [...DATA.entries].reverse().find(e => e.driver === who && Object.values(e.on).some(Boolean)) || null;
 const penText = p => `${nm(p.who)} −${p.n} ${plural(p.n, 'позиция', 'позиции', 'позиций')}${p.victim ? ` в пользу ${nm(p.victim)}` : ''}${p.note ? ` — ${p.note}` : ''}`;
@@ -1072,7 +1072,7 @@ function openCar(num) {
   const champs = Object.fromEntries(seasons.filter(s => !s.live).map(s => [s.date, s.champs]));
   const cols = [...charterDates, ...(hasNext ? [NEXT] : [])];
   showDialog(`
-    <div class="dhead" style="--c:${carColor(curE)}"><p class="eyebrow">Машина · ${makerLogo(curE.maker)} · ${curE.full ? 'фулл-тайм' : 'без чартера'} · ${scopeLabel()}</p><h2 class="dtitle tl-title"><span class="bignum">#${esc(num)}</span> ${teamLogo(curE.team)}${tlink(curE.team, curE.team)}</h2></div>
+    <div class="dhead" style="--c:${carColor(curE)}"><p class="eyebrow">Машина · ${makerLogo(curE.maker)} · ${curE.full ? 'фулл-тайм' : 'без чартера'} · ${scopeLabel()}</p><h2 class="dtitle tl-title"><span class="bignum">#${esc(num)}</span> ${teamLogo(curE.team, carColor(curE))}${tlink(curE.team, curE.team, carColor(curE))}</h2></div>
     ${statTiles(statsOf(rows))}
     <h3>По сезонам</h3>
     ${timeline(cols.map(c => {
@@ -1111,7 +1111,7 @@ function openPilot(who) {
       at: c, color: e ? carColor(e) : '', sel: c === cur, empty: !e && !d,
       top: c === NEXT ? 'След. сезон' : `Сезон ${s?.n ?? ''} · ${esc(dm(c))}`,
       main: d ? `<span class="tl-rank${medal(d.rank)}">P${d.rank}</span> ${d.pts} очк.${s?.champs.includes(who) && !s.live ? ' 🏆' : ''}` : c === NEXT && e ? 'заявлен' : '<span class="muted">—</span>',
-      sub: e ? `#${esc(e.num)} ${tlink(e.team)} ${makerLogo(e.maker)}` : d ? 'без чартера' : ''
+      sub: e ? `#${esc(e.num)} ${tlink(e.team, undefined, carColor(e))} ${makerLogo(e.maker)}` : d ? 'без чартера' : ''
     };
   }).filter(i => !i.empty))}
     ${!st.starts && seasonOf() ? emptyState('🏎', `В сезоне ${seasonOf().n} не выступал`, 'Выберите «Все сезоны» или другой сезон, чтобы увидеть результаты') : ''}
