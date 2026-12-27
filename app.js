@@ -187,9 +187,11 @@ function parse({ results, points, charters, teams, drivers, stages, penalties, t
   }
 
   // Всё о гонке (дата, номер, этап, зачётность) — только из «Этапов»; «Результаты» и «Штрафы» ссылаются на неё сквозным номером
-  const races = new Map(), noStage = new Set();
-  for (const r of sheetRows(stages, { id: /^скв/, date: /^дата/, no: /^номер/, track: /^этап/, counted: /^зач/, 'note?': /^примеч/, 'place?': /^трасса/ }, 'Этапы'))
+  const races = new Map(), noStage = new Set(), stageDates = [];
+  for (const r of sheetRows(stages, { id: /^скв/, date: /^дата/, no: /^номер/, track: /^этап/, counted: /^зач/, 'note?': /^примеч/, 'place?': /^трасса/ }, 'Этапы')) {
+    if (r.date) stageDates.push(normDate(r.date)); // и у строк, где этап ещё не вписан: новая дата — прошлый сезон закончен
     if (r.track) races.set(r.id, { id: r.id, date: normDate(r.date), no: +r.no || 0, track: r.track, counted: isTrue(r.counted), place: r.place, note: r.note, penalties: [], rows: [] });
+  }
   for (const r of sheetRows(results, { id: /^скв/, pos: /^место/, 'dnf?': /^dnf/, who: /^гонщ/, laps: /^лидир/, 'time?': /^общее время|^время/, 'lap?': /^лучш/ }, 'Результаты')) {
     const who = resolve(r.who);
     if (!who || !r.pos) continue;
@@ -270,7 +272,8 @@ function parse({ results, points, charters, teams, drivers, stages, penalties, t
   if (unmatched.size) console.warn('Без чартера:', [...unmatched]);
   const timed = new Set(list.filter(s => s.rows.some(r => r.time != null || r.gap != null)).map(s => s.date));
   for (const s of list) s.lapsKnown = timed.has(s.date);
-  return { list, entries, teamInfo, tracks, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
+  const lastStage = Math.max(0, ...stageDates.map(d => dateKey(withYear(d))));
+  return { list, entries, lastStage, teamInfo, tracks, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
 }
 
 // Очки бывают дробными: убирает хвосты вида 0.30000000000000004
@@ -327,7 +330,8 @@ function build(P) {
   const seasons = [...by].sort(([a], [b]) => dateKey(a) - dateKey(b)).map(([date, stages], i) => ({ key: date, n: i + 1, date, ...summarize(stages) }));
   const titles = {}, rank = {};
   for (const s of seasons) {
-    s.live = isToday(s.date) || !s.list.length; // сегодняшний или ещё не начатый сезон — не доигран
+    // Сезон длится один день. Не доигран — ещё не начатый или сегодняшний, пока в «Этапах» нет даты позже
+    s.live = !s.list.length || (isToday(s.date) && P.lastStage <= dateKey(s.date));
     // без зачётных гонок у всех поровну — 0 очков, чемпиона нет
     s.champs = s.counted.length ? s.standings.filter(d => d.rank === 1).map(d => d.who) : [];
     s.champ = s.champs.length ? s.standings[0] : undefined;
@@ -443,9 +447,10 @@ function enhanceTables(root) {
       if (mode === 'none') return;
       const cells = rows().map(r => r.cells[i]).filter(Boolean), nums = cells.map(cellNum);
       const vals = nums.filter(n => n !== null);
-      // zero — подсвечиваются только нули, даже если они у всех
-      if (!vals.length || (mode !== 'zero' && new Set(vals).size < 2)) return;
+      // zero — подсвечиваются только нули, max1 — максимум, если он не меньше 1; оба — даже если значение у всех одно
+      if (!vals.length || (mode !== 'zero' && mode !== 'max1' && new Set(vals).size < 2)) return;
       const best = mode === 'zero' ? 0 : mode === 'min' ? Math.min(...vals) : Math.max(...vals);
+      if (mode === 'max1' && best < 1) return;
       cells.forEach((c, k) => nums[k] === best && c.classList.add('best'));
     });
     ths.forEach((th, i) => {
@@ -747,13 +752,11 @@ function viewSeasons() {
   const { list, counted, standings: st } = V;
   if (season && !list.length) return `<section class="first">${emptyState(`Сезон ${season.n} ещё не начался`, 'Гонок пока нет — состав заявок на вкладке «Чартеры»')}</section>`;
   const tally = Object.entries(titles).sort((a, b) => b[1] - a[1]);
-  const carDate = isAll ? DATA.lastDate : season.date;
   const leader = st[0], second = st.find(d => d.rank > 1);
   const tops = key => { const m = Math.max(...st.map(d => d[key])); return { n: m, who: m ? st.filter(d => d[key] === m).map(d => d.who) : [] }; };
   const names = t => `<div class="num${t.who.length > 1 ? ' many' : ''}">${t.who.map(w => esc(nm(w))).join(', ')}</div>`;
   const wins = tops('wins'), most = tops('most');
   const titleLeader = tally[0];
-  const maxPts = Math.max(1, ...st.map(d => d.pts));
   const sep = s => isAll && list.indexOf(s) > 0 && list[list.indexOf(s) - 1].date !== s.date ? ' sep' : '';
   const head = s => `<span class="trk-name">${esc(trackName(s.track))}</span>${s.fn ? `<sup>${s.fn}</sup>` : ''}${s.counted ? '' : '<small>вне зачёта</small>'}`;
 
@@ -790,23 +793,7 @@ function viewSeasons() {
 
   <section id="s-standings">
     ${h2('Личный зачёт', scope)}
-    <div class="card scroll"><table class="data sticky" data-move="Машина,Титулы" data-after="Отст.">
-      <thead><tr><th data-best="none">#</th><th data-best="none">Гонщик</th><th data-best="none" data-rank="off">Машина</th>${isAll ? '<th class="r" data-best="none">Титулы</th>' : ''}<th class="r" data-best="none">Очки</th><th data-sort="off" data-best="none"></th><th class="r" data-best="none">Отст.</th><th class="r">Старты</th>
-        <th class="r">Победы</th><th class="r">Подиумы</th><th class="r" data-best="min">Ср. место</th><th class="r">Лидировал</th><th class="r" data-best="zero">DNF</th></tr></thead>
-      <tbody>${st.map(d => `<tr>
-        <td class="pos${medal(d.rank)}" data-v="${d.rank}">${d.rank}</td>
-        <td class="drv" data-v="${esc(nm(d.who))}"><span class="swatch" data-sw="${esc(d.who)}"></span>${plink(d.who)}</td>
-        <td data-v="${esc(chOf(d.who, carDate)?.num ?? '')}">${carTag(chOf(d.who, carDate))}</td>
-        ${isAll ? `<td class="r" data-v="${titles[d.who] || 0}">${titles[d.who] ? CUP.repeat(Math.min(titles[d.who], 3)) + (titles[d.who] > 3 ? '×' + titles[d.who] : '') : '<span class="muted">—</span>'}</td>` : ''}
-        <td class="r pts">${d.pts}</td>
-        <td class="barcell"><div class="bar" style="width:${d.pts / maxPts * 100}%"></div></td>
-        <td class="r muted" data-v="${round(leader.pts - d.pts)}">${d.rank === 1 ? '—' : '−' + round(leader.pts - d.pts)}</td>
-        <td class="r">${d.starts}</td><td class="r">${zero(d.wins)}</td>
-        <td class="r">${zero(d.podiums)}</td>
-        <td class="r" data-v="${d.avg ?? ''}">${d.avg == null ? '—' : d.avg.toFixed(1)}</td>
-        <td class="r" data-v="${d.led}" ${tipAttr([`Лидировал в ${d.led} ${plural(d.led, 'гонке', 'гонках', 'гонках')}`, `Наибольшее лидирование — ${d.most}`])}>${d.led}</td>
-        <td class="r">${zero(d.dnf)}</td></tr>`).join('')}</tbody>
-    </table></div>
+    ${pilotsTable()}
   </section>
 
   <section id="s-chart">
@@ -861,9 +848,6 @@ function viewSeasons() {
   </section>`;
 }
 after.seasons = () => {
-  const st = V.standings;
-  for (const w of [...picked.keys()]) if (!st.some(d => d.who === w)) picked.delete(w);
-  if (!picked.size) st.slice(0, 3).forEach(d => toggle(d.who, true));
   document.querySelectorAll('.chip[data-who]').forEach(el => el.addEventListener('click', () => toggle(el.dataset.who)));
   drawChart();
 };
@@ -880,6 +864,7 @@ function records() {
   return [
     { title: 'Титулы', rows: countBy((d, s) => s.champs.includes(d.who)), all: true },
     { title: 'Вице-чемпион', rows: countBy(d => d.rank === 2), all: true },
+    { title: '3-е место', rows: countBy(d => d.rank === 3), all: true },
     { title: 'Победы', rows: stat('wins') },
     { title: 'Топ-3', rows: top3 },
     { title: 'Идеальные гонки', rows: stat('perfect') },
@@ -895,9 +880,26 @@ function viewRecords() {
     rows.forEach((r, i) => r.rank = i && rows[i - 1][1] === r[1] ? rows[i - 1].rank : i + 1);
     const li = ([w, v, ...rest], i, arr) => `<li><span class="lb-rank${medal(arr[i].rank)}">${arr[i].rank}</span><span class="lb-name">${b.maker ? `${makerLogo(w)} ${esc(w)}` : plink(w)}</span><b>${b.unit ? b.unit(v) : v}</b></li>`;
     return `<div class="card lb${b.wide ? ' wide' : ''}"><div class="lb-head">${b.title}</div>
-      ${rows.length ? `<ol>${rows.slice(0, LIMIT).map(li).join('')}</ol>${rows.length > LIMIT ? `<details><summary>ещё ${rows.length - LIMIT}</summary><ol>${rows.slice(LIMIT).map((r, i) => li(r, i + LIMIT, rows)).join('')}</ol></details>` : ''}` : '<p class="muted lb-empty">Пока пусто — появится по ходу сезона</p>'}
+      ${rows.length ? `<ol>${rows.slice(0, LIMIT).map(li).join('')}</ol>${rows.length > LIMIT ? `<details><summary>ещё ${rows.length - LIMIT}</summary><ol>${rows.slice(LIMIT).map((r, i) => li(r, i + LIMIT, rows)).join('')}</ol></details>` : ''}` : `<p class="muted lb-empty">${seasonOf() && !seasonOf().live ? 'В этом сезоне не было' : 'Пока не было'}</p>`}
     </div>`;
   }).join('')}</div>`;
+}
+
+// ---------- таблица пилотов ----------
+// Одна на «Личный зачёт» в «Сезонах» и на вкладку «Пилоты»
+const carFor = who => seasonOf() ? chOf(who, seasonOf().date) : lastCar(who); // «Все сезоны» — последняя машина
+function pilotsTable() {
+  const season = seasonOf(), st = V.standings;
+  ensurePicked();
+  const R = records(), of = title => Object.fromEntries(R.find(b => b.title === title).rows);
+  const t = of('Титулы'), v = of('Вице-чемпион'), third = of('3-е место'), fw = of('Первая победа');
+  const top3 = who => (t[who] || 0) + (v[who] || 0) + (third[who] || 0); // сезонов, законченных в тройке
+  return `<div class="card scroll"><table class="data sticky" data-move="Титулы,Топ-3,Машина" data-after="Отст.">
+      <thead><tr><th data-best="none">#</th><th data-best="none">Пилот</th><th data-best="none" data-rank="off">Машина</th>${season ? '' : '<th class="r">Титулы</th><th class="r" title="Сезонов, законченных на 1–3-м месте">Топ-3</th>'}<th class="r" data-best="none">Очки</th><th class="r" data-best="none">Отст.</th><th class="r">Старты</th><th class="r">Победы</th><th class="r">Подиумы</th><th class="r" data-best="min">Ср. место</th><th class="r">Лидировал</th><th class="r">Лидер кругов</th><th class="r" data-best="max1">Идеальные</th>${season ? '' : '<th class="r" data-best="min">1-я победа</th>'}<th class="r" data-best="zero">DNF</th></tr></thead>
+      <tbody>${st.map(d => `<tr><td class="pos${medal(d.rank)}" data-v="${d.rank}">${d.rank}</td><td data-v="${esc(nm(d.who))}"><span class="swatch" data-sw="${esc(d.who)}" style="background:${colorOf(d.who)}"></span>${plink(d.who)}</td><td data-v="${esc(carFor(d.who)?.num ?? '')}">${carTag(carFor(d.who))}</td>
+        ${season ? '' : `<td class="r" data-v="${t[d.who] || 0}">${zero(t[d.who])}</td><td class="r" data-v="${top3(d.who)}">${zero(top3(d.who))}</td>`}<td class="r pts">${d.pts}</td><td class="r muted" data-v="${round(st[0].pts - d.pts)}">${d.rank === 1 ? '—' : '−' + round(st[0].pts - d.pts)}</td><td class="r">${d.starts}</td><td class="r">${zero(d.wins)}</td><td class="r">${zero(d.podiums)}</td>
+        <td class="r" data-v="${d.avg ?? ''}">${d.avg == null ? '—' : d.avg.toFixed(1)}</td><td class="r">${d.led}</td><td class="r">${zero(d.most)}</td><td class="r">${zero(d.perfect)}</td>${season ? '' : `<td class="r" data-v="${fw[d.who] ?? ''}">${fw[d.who] ?? '<span class="muted">—</span>'}</td>`}<td class="r">${zero(d.dnf)}</td></tr>`).join('')}</tbody>
+    </table></div>`;
 }
 
 // ---------- пилоты ----------
@@ -905,10 +907,7 @@ function viewPilots() {
   const { titles, entries } = DATA;
   const season = seasonOf();
   const st = V.standings;
-  const carDate = season ? season.date : DATA.lastDate;
-  const carFor = who => (season ? chOf(who, carDate) : lastCar(who));
   const extra = season ? [] : [...new Set(entries.filter(e => e.driver && !DATA.pilots.has(e.driver)).map(e => e.driver))];
-  const R = records(), rec = { t: Object.fromEntries(R[0].rows), v: Object.fromEntries(R[1].rows), fw: Object.fromEntries(R[7].rows) };
   return `<section class="first">
     ${h2('Рекорды', scopeLabel())}
     ${viewRecords()}
@@ -924,12 +923,7 @@ function viewPilots() {
         <span class="pc-right"><span class="pc-rank${medal(d.rank)}">P${d.rank}</span><span class="pc-pts">${d.pts} очк.</span></span>
       </a>`;
   }).join('')}${extra.map(w => `<a href="#" class="card pc dim" data-pilot="${esc(w)}"><span class="pc-num">—</span><span class="pc-mid"><span class="pc-name">${esc(nm(w))}</span><span class="pc-team">в заявке · дебют впереди</span></span></a>`).join('')}</div>`
-      : `<div class="card scroll"><table class="data sticky" data-move="Титулы,Вице,Машина" data-after="Очки">
-      <thead><tr><th data-best="none">#</th><th data-best="none">Пилот</th><th data-best="none" data-rank="off">Машина</th>${season ? '' : '<th class="r">Титулы</th><th class="r">Вице</th>'}<th class="r" data-best="none">Очки</th><th class="r">Старты</th><th class="r">Победы</th><th class="r">Подиумы</th><th class="r" data-best="min">Ср. место</th><th class="r">Лидировал</th><th class="r">Лидер кругов</th><th class="r">Идеальные</th>${season ? '' : '<th class="r" data-best="min">1-я победа</th>'}<th class="r" data-best="none">DNF</th></tr></thead>
-      <tbody>${st.map(d => `<tr><td class="pos${medal(d.rank)}" data-v="${d.rank}">${d.rank}</td><td data-v="${esc(nm(d.who))}">${plink(d.who)}</td><td data-v="${esc(carFor(d.who)?.num ?? '')}">${carTag(carFor(d.who))}</td>
-        ${season ? '' : `<td class="r" data-v="${rec.t[d.who] || 0}">${zero(rec.t[d.who])}</td><td class="r" data-v="${rec.v[d.who] || 0}">${zero(rec.v[d.who])}</td>`}<td class="r pts">${d.pts}</td><td class="r">${d.starts}</td><td class="r">${zero(d.wins)}</td><td class="r">${zero(d.podiums)}</td>
-        <td class="r" data-v="${d.avg ?? ''}">${d.avg == null ? '—' : d.avg.toFixed(1)}</td><td class="r">${d.led}</td><td class="r">${zero(d.most)}</td><td class="r">${zero(d.perfect)}</td>${season ? '' : `<td class="r" data-v="${rec.fw[d.who] ?? ''}">${rec.fw[d.who] ?? '<span class="muted">—</span>'}</td>`}<td class="r">${zero(d.dnf)}</td></tr>`).join('')}</tbody>
-    </table></div>`}
+      : pilotsTable()}
   </section>`;
 }
 after.pilots = () => document.querySelectorAll('.seg [data-mode]').forEach(b => b.addEventListener('click', () => { pilotsMode = b.dataset.mode; renderMain(); }));
@@ -1421,6 +1415,12 @@ function toggle(who, quiet) {
     picked.set(who, free);
   }
   if (!quiet) paintSelection();
+}
+// Выбранные на графике гонщики; никто не выбран — первые три. Их цветами помечены имена в таблице
+function ensurePicked() {
+  const st = V.standings;
+  for (const w of [...picked.keys()]) if (!st.some(d => d.who === w)) picked.delete(w);
+  if (!picked.size) st.slice(0, 3).forEach(d => toggle(d.who, true));
 }
 let chart;
 function drawChart() {

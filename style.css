@@ -85,8 +85,6 @@ td.r, th.r { text-align: right; }
 .drv { font-weight: 600; cursor: pointer; }
 .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--line-off); vertical-align: 0; }
 .pts { font-family: var(--f); font-weight: 700; font-size: 20px; }
-.barcell { min-width: 140px; }
-.bar { height: 10px; background: var(--cyan); }
 .muted { color: var(--muted); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
@@ -688,7 +686,6 @@ tbody tr:first-child:has(> td.p1:first-child) {
   background: var(--red); color: #fff;
 }
 tbody tr:first-child:has(> td.p1:first-child) > td.pos:first-child { background: #b32f33; color: #fff; }
-tbody tr:first-child:has(> td.p1:first-child) .bar { background: #fff; }
 tbody tr:first-child:has(> td.p1:first-child) .lnk.tl { border-color: #fff; }
 tbody tr:first-child:has(> td.p1:first-child) .mlogo { color: #fff !important; }
 .lnk { border-bottom-color: transparent; }
@@ -763,3 +760,7 @@ footer { color: #fff; text-shadow: 0 1px 2px #000; }
   .head-row:has(h2) > :not(h2) { margin-right: 0; }
 }
 @media (max-width: 360px) { .champs img { width: 66px; } }
+/* таблица «Все сезоны» — 15 столбцов: плотнее, чтобы на ноутбуке помещалась без прокрутки */
+.data:has(th:nth-child(14)):not(.matrix) { font-size: 15px; }
+.data:has(th:nth-child(14)):not(.matrix) :is(th, td) { padding-left: 5px; padding-right: 5px; }
+.data:has(th:nth-child(14)):not(.matrix) th { font-size: 14px; }
