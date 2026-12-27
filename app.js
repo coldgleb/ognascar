@@ -75,10 +75,10 @@ function teamImgFail(img) {
   if (src) { img.dataset.next = rest.join('|'); img.src = src; }
   else img.parentNode.classList.add('noimg');
 }
-// Номер машины картинкой. Нет файла — цифры; у чемпионата нет набора — old, прежний вид.
+// Номер машины картинкой. Файла нет или он ещё не загрузился — цифры; у чемпионата нет набора — old, прежний вид.
 // size: xs — списки у производителей, s — таблицы, m — списки, l — карточки, xl — шапки окон
 const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
-  ? `<span class="door door-${size}" style="--c:${color}" ${attr}><img src="numbers/${champ}/${encodeURIComponent(n)}.webp" alt="#${esc(n)}" onerror="this.parentNode.classList.add('noimg')"><b aria-hidden="true">#${esc(n)}</b></span>`
+  ? `<span class="door door-${size}" style="--c:${color}" ${attr}><img src="numbers/${champ}/${encodeURIComponent(n)}.webp" alt="#${esc(n)}" onload="this.parentNode.classList.add('ok')" onerror="this.parentNode.classList.add('noimg')"><b aria-hidden="true">#${esc(n)}</b></span>`
   : old;
 const teamLogo = (team, color) => {
   const file = DATA.teamInfo.get(team)?.logo, [src, ...next] = file ? logoSrcs(file) : [];
