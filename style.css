@@ -580,3 +580,25 @@ dialog#dlg { overflow-x: hidden; }
 /* имя команды: на телефоне — сокращение */
 .n-short { display: none; }
 @media (max-width: 600px) { .n-full { display: none; } .n-short { display: inline; } }
+
+/* номер машины: картинка без подложки */
+.door { --h: 24px; display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; height: var(--h); width: calc(var(--h) * 1.6); vertical-align: middle; }
+.door img { width: 100%; height: 100%; object-fit: contain; }
+.door b { display: none; font: italic 800 calc(var(--h) * .62)/1 "Fira Sans Extra Condensed", sans-serif; color: var(--text); }
+.door.noimg img { display: none; }
+.door.noimg b { display: block; }
+.door-m { --h: 32px; } .door-l { --h: 48px; } .door-xl { --h: 72px; }
+.door[data-car] { cursor: pointer; }
+td .door-s, .tl-sub .door-s { margin-right: 4px; }
+.tc-nums:has(.door) { gap: 8px; }
+.pgrid:has(.door) .pc { grid-template-columns: 92px 1fr auto; min-height: 68px; }
+.carcard:has(.door) { grid-template-columns: 84px 1fr; }
+.carnum:has(.door) { flex-direction: column; justify-content: center; gap: 4px; }
+.cm th:has(.door) { padding: 0 4px; }
+.cc:not(:has(.num)) { grid-template-columns: 1fr; }
+.tile > .door { float: right; margin-left: 12px; }
+.champ .label:has(.door) { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+@media (max-width: 600px) {
+  .door-xl { --h: 56px; }
+  .tiles:has(> .tile > .door) > .leader { grid-column: 1 / -1; }
+}
