@@ -581,21 +581,17 @@ dialog#dlg { overflow-x: hidden; }
 .n-short { display: none; }
 @media (max-width: 600px) { .n-full { display: none; } .n-short { display: inline; } }
 
-/* номер на двери: картинка на плашке цвета машины */
-.door { --h: 26px; display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; height: var(--h); width: calc(var(--h) * 1.6); padding: calc(var(--h) * .1); vertical-align: middle; background: var(--c); border-radius: calc(var(--h) * .18); box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .35); }
+/* номер машины: картинка без подложки */
+.door { --h: 24px; display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; height: var(--h); width: calc(var(--h) * 1.6); vertical-align: middle; }
 .door img { width: 100%; height: 100%; object-fit: contain; }
 .door b { display: none; font: italic 800 calc(var(--h) * .62)/1 "Fira Sans Extra Condensed", sans-serif; color: var(--text); }
-.door.noimg { background: color-mix(in srgb, var(--c) 18%, var(--surface)); }
 .door.noimg img { display: none; }
 .door.noimg b { display: block; }
-.door-m { --h: 36px; } .door-l { --h: 48px; } .door-xl { --h: 72px; }
+.door-m { --h: 32px; } .door-l { --h: 48px; } .door-xl { --h: 72px; }
 .door[data-car] { cursor: pointer; }
 td .door-s, .tl-sub .door-s { margin-right: 4px; }
 .tc-nums:has(.door) { gap: 8px; }
 .pgrid:has(.door) .pc { grid-template-columns: 92px 1fr auto; min-height: 68px; }
-.pc-num:has(.door) { background: var(--c); }
-.pc-num .door { background: none; box-shadow: none; }
-.pc-num .door.noimg { background: color-mix(in srgb, var(--c) 18%, var(--surface)); }
 .carcard:has(.door) { grid-template-columns: 84px 1fr; }
 .carnum:has(.door) { flex-direction: column; justify-content: center; gap: 4px; }
 .cm th:has(.door) { padding: 0 4px; }

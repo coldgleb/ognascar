@@ -65,7 +65,7 @@ function teamImgFail(img) {
   if (src) { img.dataset.next = rest.join('|'); img.src = src; }
   else img.parentNode.classList.add('noimg');
 }
-// Номер машины «как на двери»: картинка на плашке цвета машины. Нет файла — цифры; у чемпионата нет набора — old, прежний вид.
+// Номер машины картинкой. Нет файла — цифры; у чемпионата нет набора — old, прежний вид.
 // size: s — таблицы, m — списки, l — карточки, xl — шапки окон
 const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
   ? `<span class="door door-${size}" style="--c:${color}" ${attr}><img src="numbers/${champ}/${encodeURIComponent(n)}.webp" alt="#${esc(n)}" onerror="this.parentNode.classList.add('noimg')"><b aria-hidden="true">#${esc(n)}</b></span>`
