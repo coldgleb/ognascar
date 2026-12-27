@@ -45,4 +45,11 @@ describe('Таблица пилотов', () => {
     assert.match(html, /data-best="max1">Идеальные</);
     assert.match(html, /data-best="zero">DNF</);
   });
+  test('отставание от лидера и цветные метки у имён', () => {
+    const data = season(), html = show('pilotsTable', data, 'all'), [a, b] = data.all.standings;
+    assert.match(html, />Отст\.</);
+    assert.ok(html.includes(`−${a.pts - b.pts}</td>`));
+    assert.equal(html.match(/class="swatch"/g).length, data.all.standings.length);
+    assert.match(html, /background:var\(--s1\)/);
+  });
 });

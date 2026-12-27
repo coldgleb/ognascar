@@ -842,9 +842,6 @@ function viewSeasons() {
   </section>`;
 }
 after.seasons = () => {
-  const st = V.standings;
-  for (const w of [...picked.keys()]) if (!st.some(d => d.who === w)) picked.delete(w);
-  if (!picked.size) st.slice(0, 3).forEach(d => toggle(d.who, true));
   document.querySelectorAll('.chip[data-who]').forEach(el => el.addEventListener('click', () => toggle(el.dataset.who)));
   drawChart();
 };
@@ -886,11 +883,12 @@ function viewRecords() {
 const carFor = who => seasonOf() ? chOf(who, seasonOf().date) : lastCar(who); // «Все сезоны» — последняя машина
 function pilotsTable() {
   const season = seasonOf(), st = V.standings;
+  ensurePicked();
   const R = records(), rec = { t: Object.fromEntries(R[0].rows), v: Object.fromEntries(R[1].rows), fw: Object.fromEntries(R[7].rows) };
-  return `<div class="card scroll"><table class="data sticky" data-move="Титулы,Вице,Машина" data-after="Очки">
-      <thead><tr><th data-best="none">#</th><th data-best="none">Пилот</th><th data-best="none" data-rank="off">Машина</th>${season ? '' : '<th class="r">Титулы</th><th class="r">Вице</th>'}<th class="r" data-best="none">Очки</th><th class="r">Старты</th><th class="r">Победы</th><th class="r">Подиумы</th><th class="r" data-best="min">Ср. место</th><th class="r">Лидировал</th><th class="r">Лидер кругов</th><th class="r" data-best="max1">Идеальные</th>${season ? '' : '<th class="r" data-best="min">1-я победа</th>'}<th class="r" data-best="zero">DNF</th></tr></thead>
-      <tbody>${st.map(d => `<tr><td class="pos${medal(d.rank)}" data-v="${d.rank}">${d.rank}</td><td data-v="${esc(nm(d.who))}">${plink(d.who)}</td><td data-v="${esc(carFor(d.who)?.num ?? '')}">${carTag(carFor(d.who))}</td>
-        ${season ? '' : `<td class="r" data-v="${rec.t[d.who] || 0}">${zero(rec.t[d.who])}</td><td class="r" data-v="${rec.v[d.who] || 0}">${zero(rec.v[d.who])}</td>`}<td class="r pts">${d.pts}</td><td class="r">${d.starts}</td><td class="r">${zero(d.wins)}</td><td class="r">${zero(d.podiums)}</td>
+  return `<div class="card scroll"><table class="data sticky" data-move="Титулы,Вице,Машина" data-after="Отст.">
+      <thead><tr><th data-best="none">#</th><th data-best="none">Пилот</th><th data-best="none" data-rank="off">Машина</th>${season ? '' : '<th class="r">Титулы</th><th class="r">Вице</th>'}<th class="r" data-best="none">Очки</th><th class="r" data-best="none">Отст.</th><th class="r">Старты</th><th class="r">Победы</th><th class="r">Подиумы</th><th class="r" data-best="min">Ср. место</th><th class="r">Лидировал</th><th class="r">Лидер кругов</th><th class="r" data-best="max1">Идеальные</th>${season ? '' : '<th class="r" data-best="min">1-я победа</th>'}<th class="r" data-best="zero">DNF</th></tr></thead>
+      <tbody>${st.map(d => `<tr><td class="pos${medal(d.rank)}" data-v="${d.rank}">${d.rank}</td><td data-v="${esc(nm(d.who))}"><span class="swatch" data-sw="${esc(d.who)}" style="background:${colorOf(d.who)}"></span>${plink(d.who)}</td><td data-v="${esc(carFor(d.who)?.num ?? '')}">${carTag(carFor(d.who))}</td>
+        ${season ? '' : `<td class="r" data-v="${rec.t[d.who] || 0}">${zero(rec.t[d.who])}</td><td class="r" data-v="${rec.v[d.who] || 0}">${zero(rec.v[d.who])}</td>`}<td class="r pts">${d.pts}</td><td class="r muted" data-v="${round(st[0].pts - d.pts)}">${d.rank === 1 ? '—' : '−' + round(st[0].pts - d.pts)}</td><td class="r">${d.starts}</td><td class="r">${zero(d.wins)}</td><td class="r">${zero(d.podiums)}</td>
         <td class="r" data-v="${d.avg ?? ''}">${d.avg == null ? '—' : d.avg.toFixed(1)}</td><td class="r">${d.led}</td><td class="r">${zero(d.most)}</td><td class="r">${zero(d.perfect)}</td>${season ? '' : `<td class="r" data-v="${rec.fw[d.who] ?? ''}">${rec.fw[d.who] ?? '<span class="muted">—</span>'}</td>`}<td class="r">${zero(d.dnf)}</td></tr>`).join('')}</tbody>
     </table></div>`;
 }
@@ -1408,6 +1406,12 @@ function toggle(who, quiet) {
     picked.set(who, free);
   }
   if (!quiet) paintSelection();
+}
+// Выбранные на графике гонщики; никто не выбран — первые три. Их цветами помечены имена в таблице
+function ensurePicked() {
+  const st = V.standings;
+  for (const w of [...picked.keys()]) if (!st.some(d => d.who === w)) picked.delete(w);
+  if (!picked.size) st.slice(0, 3).forEach(d => toggle(d.who, true));
 }
 let chart;
 function drawChart() {
