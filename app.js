@@ -1310,6 +1310,12 @@ function openTrack(name) {
   const nOf = s => DATA.seasons.find(x => x.date === s.date).n;
   const fastest = s => s.rows.filter(r => r.fastest).map(r => plink(r.who)).join(', ');
   const nSeasons = new Set(races.map(s => s.date)).size, off = races.filter(s => !s.counted).length;
+  // в ранних сезонах вместо числа кругов стоят метки: 1 — лидировал, 2 — больше всех; число показываем, если в сезоне есть значения больше 2
+  const counts = new Set(DATA.rows.filter(r => r.laps > 2).map(r => r.race.date));
+  const ledCell = s => {
+    const max = counts.has(s.date) ? Math.max(0, ...s.rows.map(r => r.laps)) : 0, top = s.rows.filter(r => max ? r.laps === max : r.most);
+    return `<td class="r" data-v="${max || ''}">${max ? `${max} кр.` : '<span class="muted">—</span>'}${top.length ? ` <small class="muted">${top.map(r => esc(nm(r.who))).join(', ')}</small>` : ''}</td>`;
+  };
   const offMark = '<small class="muted">вне зачёта</small>';
   showDialog(`
     <div class="dhead"><p class="eyebrow">${['Трасса', trackType(t)].filter(Boolean).join(' · ')}</p><h2 class="dtitle">${esc(t.name)}</h2></div>
@@ -1320,8 +1326,8 @@ function openTrack(name) {
       ${tile('Быстрейший круг в гонке', rec ? fmtTime(rec.fastestLap) : '—', rec ? `${fastest(rec)} · сезон ${nOf(rec)} · ${esc(dm(rec.date))}${rec.counted ? '' : ' · вне зачёта'}` : 'время кругов не записано', true)}
     </div>${trackPic(t.map, 'map', `Конфигурация трассы ${t.name}`)}</div>
     ${races.length ? `<h3>Гонки на трассе</h3>
-    <div class="scroll"><table class="data"><thead><tr><th data-best="none">Сезон</th><th data-best="none">Этап</th><th data-best="none">Победитель</th><th class="r" data-best="none">Лучший круг</th></tr></thead><tbody>
-    ${[...races].reverse().map((s, i) => `<tr data-at="${esc(s.date)}"><td data-v="${races.length - i}">${nOf(s)} · ${esc(dm(s.date))}</td><td data-v="${esc(s.track)}"><a class="lnk" href="#" data-race="${esc(s.id)}">${esc(s.track)}</a>${s.counted ? '' : ` ${offMark}`}</td><td>${s.rows.filter(r => r.pos === 1).map(r => plink(r.who)).join(', ')}</td><td class="r" data-v="${s.fastestLap ?? ''}">${s.fastestLap == null ? '<span class="muted">—</span>' : `<span${s.fastestLap === rec.fastestLap ? ' class="fl"' : ''}>${fmtTime(s.fastestLap)}</span> <small class="muted">${s.rows.filter(r => r.fastest).map(r => esc(nm(r.who))).join(', ')}</small>`}</td></tr>`).join('')}
+    <div class="scroll"><table class="data"><thead><tr><th class="opt" data-best="none">Сезон</th><th data-best="none">Этап</th><th data-best="none">Победитель</th><th class="r" data-best="none">Лидер кругов</th><th class="r" data-best="none">Лучший круг</th></tr></thead><tbody>
+    ${[...races].reverse().map((s, i) => `<tr data-at="${esc(s.date)}"><td class="opt" data-v="${races.length - i}">${nOf(s)} · ${esc(dm(s.date))}</td><td data-v="${esc(s.track)}"><a class="lnk" href="#" data-race="${esc(s.id)}">${esc(s.track)}</a>${s.counted ? '' : ` ${offMark}`}<small class="sm-only">${nOf(s)} · ${esc(dm(s.date))}</small></td><td>${s.rows.filter(r => r.pos === 1).map(r => plink(r.who)).join(', ')}</td>${ledCell(s)}<td class="r" data-v="${s.fastestLap ?? ''}">${s.fastestLap == null ? '<span class="muted">—</span>' : `<span${s.fastestLap === rec.fastestLap ? ' class="fl"' : ''}>${fmtTime(s.fastestLap)}</span> <small class="muted">${s.rows.filter(r => r.fastest).map(r => esc(nm(r.who))).join(', ')}</small>`}</td></tr>`).join('')}
     </tbody></table></div>` : ''}
   `);
 }
