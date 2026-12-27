@@ -52,6 +52,14 @@ header[data-photo="15"]::before { background-image: url(hero/15.webp); backgroun
   header[data-photo="15"]::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(21.875% + 1px); transform: scaleX(-1); background: linear-gradient(to right, rgb(8 10 14 / .6), rgb(8 10 14 / .9)), url(hero/15.webp) no-repeat 0 20% / 357.14% auto; }
   .hero-in { z-index: 1; }
 }
+/* на компьютере шапка выше, а снимок мельче и прижат вправо: Гордон виден вместе с машиной.
+   --w — ширина снимка: по высоте в шапку входит 70% кадра; левее отражения — ровный тёмный фон */
+@media (min-width: 1000px) {
+  header { --h: clamp(240px, 130px + 10.4vw, 400px); --w: calc((var(--h) - 6px) * 3.117); min-height: var(--h); }
+  header[data-photo="15"] { background: #0b0d10; }
+  header[data-photo="15"]::before { left: auto; width: var(--w); background: linear-gradient(to right, rgb(11 13 16 / .55), transparent 20%), url(hero/15.webp) no-repeat 0 46% / 100% auto; }
+  header[data-photo="15"]::after { left: auto; right: calc(var(--w) - 1px); width: calc(var(--w) * .28); background: linear-gradient(to right, rgb(11 13 16 / .55), #0b0d10), url(hero/15.webp) no-repeat 0 46% / var(--w) auto; }
+}
 .hero-in { position: relative; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; }
 .brand { position: relative; padding: 26px 34px 22px 0; }
 .brand::before { content: ""; position: absolute; inset: 0 0 0 -100vw; transform: skewX(-15.3deg); transform-origin: 100% 100%; background: linear-gradient(to left, var(--red) 0 10px, #0e0f10 10px 16px, #a9acae 16px 22px, transparent 22px), var(--carbon); }
