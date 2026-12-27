@@ -715,9 +715,9 @@ document.addEventListener('click', e => {
   e.preventDefault();
   document.getElementById(j.dataset.jump)?.scrollIntoView({ behavior: motion() });
 });
-// кнопки: на широком экране в строке меню, на узком — в шапке под логотипами
+// кнопки: на широком экране в строке меню, на узком — в шапке поверх фото
 const narrow = matchMedia('(max-width: 860px)');
-const placeToolbar = () => document.querySelector(narrow.matches ? '.head-side' : '.bar-row').append(document.querySelector('.toolbar'));
+const placeToolbar = () => document.querySelector(narrow.matches ? '#hero' : '.bar-row').append(document.querySelector('.toolbar'));
 narrow.addEventListener('change', placeToolbar);
 placeToolbar();
 const setBarsH = () => document.documentElement.style.setProperty('--bars-h', document.querySelector('.bars').offsetHeight + 'px');
@@ -1510,6 +1510,13 @@ async function load() {
   else { route(); if (!first) toast('Данные обновлены'); }
 }
 reloadBtn.addEventListener('click', load);
+// «Выбор сезона» в шапке: логотипы чемпионатов выезжают справа и убираются той же кнопкой
+const pickerBtn = document.getElementById('picker-btn');
+pickerBtn.addEventListener('click', () => {
+  const open = document.getElementById('hero').classList.toggle('picking');
+  pickerBtn.setAttribute('aria-expanded', open);
+  document.getElementById('champs').inert = !open;
+});
 document.getElementById('champs').addEventListener('click', e => {
   const c = e.target.closest('[data-champ]')?.dataset.champ;
   if (c && c !== champ) go({ ...NO_MODAL, season: null, c });
