@@ -35,23 +35,27 @@
 <body>
   <a class="skip" href="#" id="skip">К содержимому</a>
   <div class="checker" aria-hidden="true"></div>
-  <div class="wrap">
-    <header>
+  <header id="hero">
+    <div class="hero-in">
       <div class="brand">
         <h1>OG NASCAR Чемпионат</h1>
         <p id="subtitle"><span class="skel-line"></span></p>
         <p id="updated" class="updated"></p>
       </div>
       <div class="head-side">
-        <div class="seg champs" id="champs" role="group" aria-label="Чемпионат"><button data-champ="13">NASCAR
-            13</button><button data-champ="15">NASCAR 15</button></div>
+        <div class="champs" id="champs" role="group" aria-label="Чемпионат"><button data-champ="13"
+            title="NASCAR 13"><img src="champs/13.webp" width="480" height="260" alt="NASCAR 13"></button><button
+            data-champ="15" title="NASCAR 15"><img src="champs/15.webp" width="480" height="260"
+              alt="NASCAR 15"></button></div>
         <div class="toolbar"><button class="icon-btn" id="find-btn" aria-label="Поиск (Ctrl+K)"
           title="Поиск — Ctrl+K или /">🔍</button><button class="icon-btn" data-help="1" aria-label="Как считаются очки"
           title="Как считаются очки">?</button><button id="theme" class="icon-btn"></button><button id="reload"
           aria-label="Обновить данные"><span class="ri" aria-hidden="true">↻</span><span class="rl">
             Обновить</span></button></div>
       </div>
-    </header>
+    </div>
+  </header>
+  <div class="wrap">
     <div class="bars">
       <nav class="main-nav" id="nav" aria-label="Разделы"><button data-tab="seasons">Сезоны</button><button
           data-tab="pilots">Пилоты</button><button data-tab="teams">Команды</button><button
