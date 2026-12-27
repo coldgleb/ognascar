@@ -1313,7 +1313,8 @@ function openTrack(name) {
   // в ячейке — только ник, цифры — в подсказке, если они записаны
   const nickCell = (rows, tip, cls = '') => {
     const names = rows.map(r => nm(r.who)).join(', ');
-    return `<td data-v="${esc(names)}">${names ? `<span${cls && ` class="${cls}"`}${tip ? ` ${tipAttr([tip])} aria-label="${esc(`${names}: ${tip}`)}"` : ''}>${esc(names)}</span>` : '<span class="muted">—</span>'}</td>`;
+    // подсказка — на всей ячейке: на телефоне тап по нику открывает пилота, а рядом с ним — цифры
+    return `<td data-v="${esc(names)}"${tip ? ` ${tipAttr([tip])} aria-label="${esc(`${names}: ${tip}`)}"` : ''}>${names ? `<span${cls && ` class="${cls}"`}>${rows.map(r => plink(r.who)).join(', ')}</span>` : '<span class="muted">—</span>'}</td>`;
   };
   // в ранних сезонах вместо числа кругов стоят метки: 1 — лидировал, 2 — больше всех; число показываем, если в сезоне есть значения больше 2
   const counts = new Set(DATA.rows.filter(r => r.laps > 2).map(r => r.race.date));
