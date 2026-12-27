@@ -170,18 +170,19 @@ function parse({ results, points, charters, teams, drivers, stages, penalties },
     else if (key.startsWith('лидир')) leadBonus = n;
   }
 
-  const RACE = { id: /^скв/, date: /^дата/, no: /^номер/, track: /^этап/, counted: /^зач/ };
-  const races = new Map();
-  const mk = r => ({ id: r.id, date: normDate(r.date), no: +r.no || 0, track: r.track, counted: isTrue(r.counted), note: '', penalties: [], rows: [] });
-  for (const r of sheetRows(stages, { ...RACE, 'note?': /^примеч/ }, 'Этапы')) if (r.track) races.set(r.id, { ...mk(r), note: r.note });
-  for (const r of sheetRows(results, { ...RACE, pos: /^место/, 'dnf?': /^dnf/, who: /^гонщ/, laps: /^лидир/, 'time?': /^общее время|^время/, 'lap?': /^лучш/ }, 'Результаты')) {
+  // Всё о гонке (дата, номер, этап, зачётность) — только из «Этапов»; «Результаты» и «Штрафы» ссылаются на неё сквозным номером
+  const races = new Map(), noStage = new Set();
+  for (const r of sheetRows(stages, { id: /^скв/, date: /^дата/, no: /^номер/, track: /^этап/, counted: /^зач/, 'note?': /^примеч/ }, 'Этапы'))
+    if (r.track) races.set(r.id, { id: r.id, date: normDate(r.date), no: +r.no || 0, track: r.track, counted: isTrue(r.counted), note: r.note, penalties: [], rows: [] });
+  for (const r of sheetRows(results, { id: /^скв/, pos: /^место/, 'dnf?': /^dnf/, who: /^гонщ/, laps: /^лидир/, 'time?': /^общее время|^время/, 'lap?': /^лучш/ }, 'Результаты')) {
     const who = resolve(r.who);
     if (!who || !r.pos) continue;
-    if (!races.has(r.id)) races.set(r.id, mk(r));
+    if (!races.has(r.id)) { noStage.add(r.id); continue; }
     const reason = /[a-zа-яё]/i.test(r.time) ? r.time : '';
     const gap = !reason && r.time.startsWith('+'); // «+0123» — отставание 1.23 с, общее время неизвестно
     races.get(r.id).rows.push({ who, pos: +r.pos, srcPos: +r.pos, dnf: isTrue(r.dnf) || !!reason, dnfReason: reason, laps: Number(r.laps.replace(',', '.')) || 0, time: reason || gap ? null : parseTime(r.time), gap: gap ? parseTime(r.time) : null, lap: parseTime(r.lap) });
   }
+  if (noStage.size) console.warn('Нет в листе «Этапы»:', [...noStage]);
   for (const r of sheetRows(penalties, { id: /^скв/, who: /^винов/, 'victim?': /^пострад/, n: /^штраф/, 'note?': /^примеч/ }, 'Штрафы')) {
     const race = races.get(r.id), n = Number(r.n) || 0;
     if (race && r.who && n) race.penalties.push({ who: resolve(r.who), victim: resolve(r.victim), n, note: r.note });
