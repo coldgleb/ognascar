@@ -1,9 +1,10 @@
 // ponytail: gid'ы листов захардкожены — если лист пересоздать, поменять тут (книга 13 — копия книги 15, gid'ы общие; «Команды» добавлены в каждую отдельно)
 const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 714264185, stages: 194630197, penalties: 807303105 };
 // Чемпионаты: у каждого своя книга, статистика не смешивается.
+// numbers — есть рисованные номера: numbers/<чемпионат>/<номер>.webp
 // yearDates — даты в книге с годом (ДД/ММ/ГГГГ): колонки чартеров без года — остатки старой книги, не сезоны
 const CHAMPS = {
-  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true },
+  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true },
   15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: { ...GIDS, teams: 1973256295 } },
 };
 const DEFAULT_CHAMP = '13', LEGACY_CHAMP = '15'; // ссылки без «c» сделаны, когда был только NASCAR 15
@@ -64,6 +65,11 @@ function teamImgFail(img) {
   if (src) { img.dataset.next = rest.join('|'); img.src = src; }
   else img.parentNode.classList.add('noimg');
 }
+// Номер машины «как на двери»: картинка на плашке цвета машины. Нет файла — цифры; у чемпионата нет набора — old, прежний вид.
+// size: s — таблицы, m — списки, l — карточки, xl — шапки окон
+const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
+  ? `<span class="door door-${size}" style="--c:${color}" ${attr}><img src="numbers/${champ}/${encodeURIComponent(n)}.webp" alt="#${esc(n)}" onerror="this.parentNode.classList.add('noimg')"><b aria-hidden="true">#${esc(n)}</b></span>`
+  : old;
 const teamLogo = (team, color) => {
   const file = DATA.teamInfo.get(team)?.logo, [src, ...next] = file ? logoSrcs(file) : [];
   return `<span class="tl${src ? '' : ' noimg'}" title="${esc(team)}">${src ? `<img class="tl-img" src="${esc(src)}" data-next="${esc(next.join('|'))}" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
@@ -335,11 +341,12 @@ const tipAttr = lines => `data-tip="${esc(lines.filter(Boolean).join('\n'))}"`;
 const plink = id => `<a class="lnk" href="#" data-pilot="${esc(id)}">${esc(nm(id))}</a>`;
 const tlink = (team, label, color = teamStyle(team).color) => `<a class="lnk tl" href="#" data-team="${esc(team)}" style="--c:${color}">${label ?? esc(teamStyle(team).short)}</a>`;
 const rlink = s => `<a class="lnk" href="#" data-race="${esc(s.id)}">${esc(trackName(s.track))}</a>`;
-const carTag = e => e ? `<span class="car" style="--c:${carColor(e)}">#${esc(e.num)}</span> ${tlink(e.team, undefined, carColor(e))}` : '<span class="muted">без чартера</span>';
+const carTag = e => e ? `${door(e.num, carColor(e), 's', `<span class="car" style="--c:${carColor(e)}">#${esc(e.num)}</span>`)} ${tlink(e.team, undefined, carColor(e))}` : '<span class="muted">без чартера</span>';
 // color в tlink — если ссылка стоит при машине: подчёркивание в цвет машины
 // Имя команды: полное, а на узком экране — сокращение
 const teamName = team => `<span class="n-full">${esc(team)}</span><span class="n-short">${esc(teamStyle(team).short)}</span>`;
 const chOf = (who, date) => DATA.entries.find(e => e.driver === who && e.on[date]) || null;
+const champDoor = (who, date, size = 'l') => { const e = chOf(who, date); return e ? door(e.num, carColor(e), size, '') : ''; };
 const lastCar = who => chOf(who, DATA.lastDate) || [...DATA.entries].reverse().find(e => e.driver === who && Object.values(e.on).some(Boolean)) || null;
 const penText = p => `${nm(p.who)} −${p.n} ${plural(p.n, 'позиция', 'позиции', 'позиций')}${p.victim ? ` в пользу ${nm(p.victim)}` : ''}${p.note ? ` — ${p.note}` : ''}`;
 const ftBadge = e => e?.full ? '<i class="ftb" title="Фулл-тайм: чартер выдан">FT</i>' : '';
@@ -349,7 +356,7 @@ const seasonOf = () => DATA.seasons.find(s => s.key === cur) || null;
 const scopeRows = rows => cur === 'all' ? rows : rows.filter(r => r.race.date === cur);
 const scopeLabel = () => seasonOf() ? `сезон ${seasonOf().n}` : 'все сезоны';
 const emptyState = (icon, title, hint) => `<div class="empty-state"><span class="es-icon" aria-hidden="true">${icon}</span><b>${title}</b>${hint ? `<span>${hint}</span>` : ''}</div>`;
-const tile = (label, num, hint = '', lead = false) => `<div class="card tile${lead ? ' leader' : ''}"><div class="label">${label}</div><div class="num">${num}</div><div class="hint">${hint}</div></div>`;
+const tile = (label, num, hint = '', lead = false, pic = '') => `<div class="card tile${lead ? ' leader' : ''}">${pic}<div class="label">${label}</div><div class="num">${num}</div><div class="hint">${hint}</div></div>`;
 const winOrBest = st => st.wins ? { num: st.wins, label: 'Победы', short: plural(st.wins, 'победа', 'победы', 'побед') }
   : st.best ? { num: `P${st.best.pos} <i class="mult">(×${st.bestCount})</i>`, label: 'Лучший результат', short: 'лучший' } : { num: '—', label: 'Победы', short: 'победы' };
 // ключ сравнения «победы / лучший результат»: больше побед → выше лучшее место → чаще
@@ -558,9 +565,9 @@ function finderIndex() {
   const pilots = new Set([...DATA.pilots.keys(), ...DATA.entries.filter(e => e.driver).map(e => e.driver)]);
   const nums = [...new Set(DATA.entries.filter(e => e.driver).map(e => e.num))];
   return [
-    ...[...pilots].map(p => { const e = lastCar(p); return { kind: 'Пилот', label: nm(p), sub: [nm(p) !== p && p, e && `#${e.num} ${teamStyle(e.team).short}`].filter(Boolean).join(' · '), key: { pilot: p }, text: norm(`${nm(p)} ${p}`), color: e ? carColor(e) : '' }; }),
+    ...[...pilots].map(p => { const e = lastCar(p); return { kind: 'Пилот', ico: e ? door(e.num, carColor(e), 's', '') : '', label: nm(p), sub: [nm(p) !== p && p, e && `#${e.num} ${teamStyle(e.team).short}`].filter(Boolean).join(' · '), key: { pilot: p }, text: norm(`${nm(p)} ${p}`), color: e ? carColor(e) : '' }; }),
     ...[...DATA.teams.values()].filter(t => t.entries.some(e => e.driver)).map(t => ({ kind: 'Команда', label: t.name, ico: teamLogo(t.name), sub: '', logo: [...t.makers].map(makerLogo).join(' '), key: { team: t.name }, text: norm(`${t.name} ${t.short}`), color: t.color })),
-    ...nums.map(n => { const e = DATA.entries.find(x => x.num === n && x.on[DATA.lastDate] && x.driver) || DATA.entries.find(x => x.num === n && x.driver); return { kind: 'Машина', label: `#${n}`, sub: `${teamStyle(e.team).short} · ${nm(e.driver)}`, key: { car: n }, text: norm(`${n} ${e.team} ${teamStyle(e.team).short}`), color: carColor(e) }; }),
+    ...nums.map(n => { const e = DATA.entries.find(x => x.num === n && x.on[DATA.lastDate] && x.driver) || DATA.entries.find(x => x.num === n && x.driver); return { kind: 'Машина', ico: door(n, carColor(e), 's', ''), label: `#${n}`, sub: `${teamStyle(e.team).short} · ${nm(e.driver)}`, key: { car: n }, text: norm(`${n} ${e.team} ${teamStyle(e.team).short}`), color: carColor(e) }; }),
   ];
 }
 const KIND = ['Пилот', 'Команда', 'Машина'];
@@ -709,7 +716,7 @@ function viewSeasons() {
     const r = s.standings.find(d => d.rank > 1);
     return `<button class="card champ${s.key === cur ? ' sel' : ''}" data-season="${esc(s.key)}">
         <span class="top"><span>Сезон ${s.n} · ${esc(dm(s.date))}</span><span>${s.counted.length} ${plural(s.counted.length, 'гонка', 'гонки', 'гонок')}</span></span>
-        <span class="label">${s.live ? 'Лидирует (сезон идёт)' : '🏆 Чемпион'}</span>
+        <span class="label">${s.live ? 'Лидирует (сезон идёт)' : '🏆 Чемпион'}${s.champs.length === 1 ? champDoor(s.champs[0], s.date, 'm') : ''}</span>
         <span class="num">${s.champs.map(w => esc(nm(w))).join(', ') || '—'}</span>
         <span class="hint">${s.champ ? `${s.champ.pts} очк.` : ''}${r ? ` · +${s.champ.pts - r.pts} к ${esc(nm(r.who))}` : ''}</span>
       </button>`;
@@ -719,7 +726,7 @@ function viewSeasons() {
   <section class="${isAll ? '' : 'first'}">
   <div class="tiles">
     ${isAll ? tile('Больше всех титулов', esc(nm(titleLeader?.[0] ?? '—')), titleLeader ? `${titleLeader[1]} ${plural(titleLeader[1], 'титул', 'титула', 'титулов')}` : 'появится после первого завершённого сезона', true)
-      : tile(season.live ? 'Лидер сезона' : 'Чемпион сезона', season.champs.map(w => esc(nm(w))).join(', '), `${leader.pts} очк.${second ? ` · +${leader.pts - second.pts} к ${esc(nm(second.who))}` : ''}`, true)}
+      : tile(season.live ? 'Лидер сезона' : 'Чемпион сезона', season.champs.map(w => esc(nm(w))).join(', '), `${leader.pts} очк.${second ? ` · +${leader.pts - second.pts} к ${esc(nm(second.who))}` : ''}`, true, season.champs.length === 1 ? champDoor(season.champs[0], season.date) : '')}
     ${wins.n > 1 ? `<div class="card tile"><div class="label">Больше всех побед</div>${names(wins)}<div class="hint">${wins.n} ${plural(wins.n, 'победа', 'победы', 'побед')}${wins.who.length > 1 ? ' у каждого' : ''}</div></div>` : ''}
     ${most.n > 1 ? `<div class="card tile"><div class="label">Король лидирования</div>${names(most)}<div class="hint">наиб. лидирование в ${most.n} ${plural(most.n, 'гонке', 'гонках', 'гонках')}</div></div>` : ''}
     ${tile('Разных победителей', new Set(counted.map(s => s.rows[0]?.who)).size, `за ${counted.length} ${plural(counted.length, 'гонку', 'гонки', 'гонок')}`)}
@@ -857,7 +864,7 @@ function viewPilots() {
     ${pilotsMode === 'cards' ? `<div class="grid pgrid">${st.map(d => {
     const e = carFor(d.who), color = e ? carColor(e) : 'var(--line-off)';
     return `<a href="#" class="card pc" data-pilot="${esc(d.who)}" style="--c:${color}">
-        <span class="pc-num">${e ? esc(e.num) : '—'}</span>
+        <span class="pc-num">${e ? door(e.num, color, 'l', esc(e.num)) : '—'}</span>
         <span class="pc-mid"><span class="pc-name">${esc(nm(d.who))}${titles[d.who] ? ` <span class="pc-t">🏆${titles[d.who] > 1 ? '×' + titles[d.who] : ''}</span>` : ''}</span><span class="pc-team">${e ? esc(teamStyle(e.team).short) : 'без чартера'}</span></span>
         <span class="pc-right"><span class="pc-rank${medal(d.rank)}">P${d.rank}</span><span class="pc-pts">${d.pts} очк.</span></span>
       </a>`;
@@ -899,7 +906,7 @@ function viewTeams() {
     <div class="grid tgrid">${list.map(x => {
     const { t, rank, pts } = x, wb = winOrBest(x); return `<a href="#" class="card tc" data-team="${esc(t.name)}" style="--c:${t.color}">
       <span class="tc-head"><span class="tc-rank${medal(rank)}">P${rank}</span>${teamLogo(t.name)}<span class="tc-name">${esc(t.name)}</span><span class="tc-maker">${[...t.makers].map(makerLogo).join(' ')}</span></span>
-      <span class="tc-nums">${[...new Set(t.entries.filter(e => e.driver).map(e => e.num))].map(n => `<span class="car" style="--c:${numColor(t.entries, n)}">#${esc(n)}</span>`).join(' ')}</span>
+      <span class="tc-nums">${[...new Set(t.entries.filter(e => e.driver).map(e => e.num))].map(n => door(n, numColor(t.entries, n), 'm', `<span class="car" style="--c:${numColor(t.entries, n)}">#${esc(n)}</span>`)).join(' ')}</span>
       <span class="tc-pilots">${pilotsOf(t).map(p => `<span class="pchip${p.cur ? ' cur' : ' past'}" ${tipAttr([p.cur ? (season ? 'Выезжал в этом сезоне' : 'Выезжал в последнем сезоне') : (season ? 'В этом сезоне не выезжал' : 'В последнем сезоне не выезжал')])}>${esc(nm(p.w))}</span>`).join('')}</span>
       <span class="tc-stats"><span><b>${pts}</b>очки</span><span><b>${wb.num}</b>${wb.short}</span></span>
     </a>`;
@@ -951,7 +958,7 @@ function openTeam(name) {
     <h3>Машины</h3>
     <div class="cars">${nums.map(n => {
     const s = statsOf(scopeRows(t.rows.filter(r => r.ch.num === n)));
-    return `<div class="carcard" style="--c:${numColor(t.entries, n)}"><a href="#" class="carnum" data-car="${esc(n)}">#${esc(n)}${ftBadge(t.entries.find(x => x.num === n && x.full))}</a>
+    return `<div class="carcard" style="--c:${numColor(t.entries, n)}"><a href="#" class="carnum" data-car="${esc(n)}">${door(n, numColor(t.entries, n), 'l', '#' + esc(n))}${ftBadge(t.entries.find(x => x.num === n && x.full))}</a>
         <div class="mini-tl">${cols.map(c => {
       const e = t.entries.find(x => x.num === n && x.on[c]); const d = e?.driver && rank[c]?.[e.driver];
       return `<span class="mt${c === cur ? ' sel' : ''}${e?.driver ? '' : ' empty'}"${c !== NEXT ? ` data-at="${esc(c)}"` : ''}${e?.driver ? ` data-pilot="${esc(e.driver)}"` : ''} ${tipAttr([c === NEXT ? 'След. сезон' : `Сезон ${seasons.find(x => x.date === c)?.n ?? ''} · ${c}`, e?.driver ? nm(e.driver) : 'свободен', d && `P${d.rank} · ${d.pts} очк.`])}><small>${c === NEXT ? 'след.' : 'С' + (seasons.find(x => x.date === c)?.n ?? '')}</small> ${e?.driver ? esc(nm(e.driver)) : '—'}</span>`;
@@ -1034,6 +1041,7 @@ function viewCharters() {
   const rows = nums.map(n => ({ n, es: entries.filter(e => e.num === n) }))
     .filter(r => !hideEmpty || r.es.some(e => e.driver && cols.some(c => e.on[c])));
   const champs = Object.fromEntries(seasons.filter(s => !s.live).map(s => [s.date, s.champs]));
+  const cellNum = n => CHAMPS[champ].numbers ? '' : `<span class="num">${esc(n)}</span>`; // с картинками номер уже стоит в первой колонке
   // все сезоны — матрица, конкретный — карточки команд
   if (cur !== 'all' && charterDates.length) {
     // выбранный сезон, иначе последний
@@ -1043,7 +1051,7 @@ function viewCharters() {
     const makers = [...byMaker].sort(([a], [b]) => !a - !b || a.localeCompare(b)); // команды без производителя — в конце
     const pilotOf = (es, n) => es.find(e => e.num === n && e.on[at] && e.driver)?.driver;
     const numsOf = es => [...new Set(es.map(e => e.num))];
-    const carTag = (es, n) => `<span class="car" style="--c:${numColor(es, n, at)}" data-car="${esc(n)}">#${esc(n)}</span>`;
+    const carTag = (es, n) => door(n, numColor(es, n, at), 'm', `<span class="car" style="--c:${numColor(es, n, at)}" data-car="${esc(n)}">#${esc(n)}</span>`, `data-car="${esc(n)}"`);
     const teamCard = ([team, es]) => `<div class="card cbt">
         <div class="cbt-head">${teamLogo(team)}${tlink(team, esc(team))}</div>
         ${numsOf(es).map(n => { const who = pilotOf(es, n); return `<div class="cbt-row">${carTag(es, n)}${who ? plink(who) : '<span class="muted">Свободно</span>'}</div>`; }).join('')}
@@ -1064,13 +1072,13 @@ function viewCharters() {
     <div class="head-row"><label class="check"><input type="checkbox" id="hide-empty" ${hideEmpty ? 'checked' : ''}> Скрыть номера без пилотов</label><span class="legend-row" style="margin:0 0 12px"><span><i class="ftb" title="Фулл-тайм: чартер выдан">FT</i> фулл-тайм — на машину выдан чартер</span></span></div>
     <div class="card scroll"><table class="cm">
       <thead><tr><th>№</th>${cols.map(c => `<th>${c === NEXT ? 'След. сезон<small>план</small>' : `${esc(dm(c))}<small>сезон ${(seasons.find(s => s.date === c)?.n) ?? '—'}</small>`}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(({ n, es }) => `<tr><th scope="row">№${esc(n)}</th>${cols.map(c => {
+      <tbody>${rows.map(({ n, es }) => `<tr><th scope="row">${door(n, numColor(es, n), 's', '№' + esc(n), `data-car="${esc(n)}"`)}</th>${cols.map(c => {
     const e = es.find(x => x.on[c] && x.driver) || es.find(x => x.on[c]);
     const any = e || es[0];
-    if (!e?.driver) return `<td${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc empty" style="--c:${carColor(any)}" data-car="${esc(n)}"><span class="num">${esc(n)}</span>${ftBadge(e)}<span class="abbr">${esc(teamStyle(any.team).short)}</span><span class="res">свободен</span></div></td>`;
+    if (!e?.driver) return `<td${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc empty" style="--c:${carColor(any)}" data-car="${esc(n)}">${cellNum(n)}${ftBadge(e)}<span class="abbr">${esc(teamStyle(any.team).short)}</span><span class="res">свободен</span></div></td>`;
     const d = rank[c]?.[e.driver];
     return `<td${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc" style="--c:${carColor(e)}" data-car="${esc(n)}" ${tipAttr([`#${e.num} · ${e.team}`, e.maker, e.full ? 'Фулл-тайм — чартер выдан' : 'Без чартера', nm(e.driver), d && `P${d.rank} · ${d.pts} очк.`])}>
-          <span class="num">${esc(e.num)}</span>${ftBadge(e)}<span class="abbr">${esc(teamStyle(e.team).short)}</span>
+          ${cellNum(e.num)}${ftBadge(e)}<span class="abbr">${esc(teamStyle(e.team).short)}</span>
           <span class="drvname">${plink(e.driver)}</span>
           <span class="res">${d ? `P${d.rank} · ${d.pts}` : c === NEXT ? 'заявлен' : '&nbsp;'}${champs[c]?.includes(e.driver) ? ' 🏆' : ''}</span>
         </div></td>`;
@@ -1091,7 +1099,7 @@ function openCar(num) {
   const champs = Object.fromEntries(seasons.filter(s => !s.live).map(s => [s.date, s.champs]));
   const cols = [...charterDates, ...(hasNext ? [NEXT] : [])];
   showDialog(`
-    <div class="dhead" style="--c:${carColor(curE)}"><p class="eyebrow">Машина · ${makerLogo(curE.maker)} · ${curE.full ? 'фулл-тайм' : 'без чартера'} · ${scopeLabel()}</p><h2 class="dtitle tl-title"><span class="bignum">#${esc(num)}</span> ${teamLogo(curE.team, carColor(curE))}${tlink(curE.team, teamName(curE.team), carColor(curE))}</h2></div>
+    <div class="dhead" style="--c:${carColor(curE)}"><p class="eyebrow">Машина · ${makerLogo(curE.maker)} · ${curE.full ? 'фулл-тайм' : 'без чартера'} · ${scopeLabel()}</p><h2 class="dtitle tl-title">${door(num, carColor(curE), 'xl', `<span class="bignum">#${esc(num)}</span>`)} ${teamLogo(curE.team, carColor(curE))}${tlink(curE.team, teamName(curE.team), carColor(curE))}</h2></div>
     ${statTiles(statsOf(rows))}
     <h3>По сезонам</h3>
     ${timeline(cols.map(c => {
@@ -1119,9 +1127,10 @@ function openPilot(who) {
   const st = statsOf(my);
   const pens = my.filter(r => r.penalty);
   const cols = [...charterDates, ...(hasNext ? [NEXT] : [])];
+  const car = lastCar(who);
   showDialog(`
-    <div class="dhead" style="--c:${lastCar(who) ? carColor(lastCar(who)) : 'var(--line-off)'}">
-      <h2 class="dtitle">${esc(nm(who))} ${titles[who] ? '🏆'.repeat(titles[who]) : ''}</h2>${DATA.pilots.has(who) ? `<button class="btn-cmp" data-cmp="${esc(who)}|${esc((V.standings.find(d => d.who !== who) || {}).who ?? '')}">⇄ Сравнить</button>` : ''}</div>
+    <div class="dhead" style="--c:${car ? carColor(car) : 'var(--line-off)'}">
+      <h2 class="dtitle tl-title">${car ? door(car.num, carColor(car), 'xl', '') : ''}<span>${esc(nm(who))} ${titles[who] ? '🏆'.repeat(titles[who]) : ''}</span></h2>${DATA.pilots.has(who) ? `<button class="btn-cmp" data-cmp="${esc(who)}|${esc((V.standings.find(d => d.who !== who) || {}).who ?? '')}">⇄ Сравнить</button>` : ''}</div>
     ${statTiles(st, tile('Титулы', titles[who] || 0, `идеальных гонок: ${st.perfect}`, true))}
     <h3>Карьера</h3>
     ${timeline(cols.map(c => {
@@ -1130,7 +1139,7 @@ function openPilot(who) {
       at: c, color: e ? carColor(e) : '', sel: c === cur, empty: !e && !d,
       top: c === NEXT ? 'След. сезон' : `Сезон ${s?.n ?? ''} · ${esc(dm(c))}`,
       main: d ? `<span class="tl-rank${medal(d.rank)}">P${d.rank}</span> ${d.pts} очк.${s?.champs.includes(who) && !s.live ? ' 🏆' : ''}` : c === NEXT && e ? 'заявлен' : '<span class="muted">—</span>',
-      sub: e ? `#${esc(e.num)} ${tlink(e.team, undefined, carColor(e))} ${makerLogo(e.maker)}` : d ? 'без чартера' : ''
+      sub: e ? `${door(e.num, carColor(e), 's', '#' + esc(e.num))} ${tlink(e.team, undefined, carColor(e))} ${makerLogo(e.maker)}` : d ? 'без чартера' : ''
     };
   }).filter(i => !i.empty))}
     ${!st.starts && seasonOf() ? emptyState('🏎', `В сезоне ${seasonOf().n} не выступал`, 'Выберите «Все сезоны» или другой сезон, чтобы увидеть результаты') : ''}
