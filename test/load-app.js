@@ -19,4 +19,8 @@ const file = path.join(__dirname, '..', 'app.js');
 vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
 
 // const и function верхнего уровня app.js видны следующим скриптам того же контекста
-module.exports = vm.runInThisContext('({ CHAMPS, parseCSV, sheetRows, parseTime, parse, build, statsOf, rankAll })');
+module.exports = vm.runInThisContext(`({
+  CHAMPS, parseCSV, sheetRows, parseTime, parse, build, statsOf, rankAll,
+  // разметка раздела для данных data и сезона key ('all' — все сезоны)
+  show: (view, data, key) => { DATA = data; cur = key; V = seasonOf() || DATA.all; return { viewRecords, viewSeasons, pilotsTable }[view](); },
+})`);

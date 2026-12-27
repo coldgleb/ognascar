@@ -76,8 +76,6 @@ td.r, th.r { text-align: right; }
 .drv { font-weight: 600; cursor: pointer; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; background: var(--line-off); vertical-align: 0; }
 .pts { font-family: "Fira Sans Extra Condensed", sans-serif; font-weight: 700; font-size: 20px; }
-.barcell { min-width: 140px; }
-.bar { height: 8px; border-radius: 0 4px 4px 0; background: var(--q3); }
 .muted { color: var(--muted); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
