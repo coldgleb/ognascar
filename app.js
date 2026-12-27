@@ -123,11 +123,17 @@ async function sheet(id, gid) {
 }
 
 const isTrue = v => String(v).trim().toUpperCase() === 'TRUE';
-// Дата — ДД/ММ или ДД/ММ/ГГГГ. Без года (NASCAR 15) все сезоны считаются одним годом
+// Дата — ДД/ММ или ДД/ММ/ГГГГ. Без года все сезоны считаются одним годом
 const DATE_Y = /^(\d{1,2})[./](\d{1,2})[./](\d{4}|\d{2})$/;
 const dateKey = d => { const [dd, mm, yy] = String(d).split(/[./]/).map(Number); return (yy || 0) * 10000 + (mm || 0) * 100 + (dd || 0); };
 // Дату с годом приводим к одному виду, чтобы «Результаты» и «Чартеры» совпали; дату без года не трогаем
 const normDate = d => { const m = DATE_Y.exec(d); return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3].length === 2 ? '20' + m[3] : m[3]}` : d; };
+// Дата без года → та же дата с годом, если в книге она одна («10/09» → «10/09/2026»); нет такой или их несколько — остаётся как есть
+function yearResolver(dates) {
+  const byDay = new Map(), day = d => dateKey(d) % 10000;
+  for (const d of dates) if (DATE_Y.test(d)) byDay.set(day(d), (byDay.get(day(d)) || new Set()).add(d));
+  return d => { const full = /^\d{1,2}[./]\d{1,2}$/.test(d) && byDay.get(day(d)); return full && full.size === 1 ? [...full][0] : d; };
+}
 const isToday = d => { const [dd, mm, yy] = String(d).split(/[./]/).map(Number), t = new Date(); return dd === t.getDate() && mm === t.getMonth() + 1 && (!yy || yy === t.getFullYear()); };
 const dm = d => String(d).replace(DATE_Y, '$1/$2'); // на экране — без года
 
@@ -210,6 +216,10 @@ function parse({ results, points, charters, teams, drivers, stages, penalties, t
   // колонка без заголовка, но с отметками — следующий сезон
   const ch = sheetRows(charters, { team: /^команд/, 'color?': /^цвет/, 'full?': /^фулл|^full/, num: /^№$/, driver: /^гонщ/ }, 'Чартеры');
   const cols = ch.head.map((h, i) => i > ch.last && ((yearDates ? DATE_Y : /^\d{1,2}[./]\d{1,2}/).test(h) ? normDate(h) : !h && ch.some(r => isTrue(r._r[i])) ? NEXT : null));
+  // В «Этапах» дата может быть с годом, а в шапке «Чартеров» — без (или наоборот): это один и тот же сезон
+  const withYear = yearResolver([...[...races.values()].map(s => s.date), ...cols.filter(c => c && c !== NEXT)]);
+  cols.forEach((c, i) => { if (c && c !== NEXT) cols[i] = withYear(c); });
+  for (const s of races.values()) s.date = withYear(s.date);
   const entries = ch.filter(r => r.num).map(r => ({
     maker: teamInfo.get(r.team)?.maker || '', team: r.team, color: parseColor(r.color), num: r.num, driver: cols.some(Boolean) ? resolve(r.driver) : '', // сезонов на листе нет — состав ещё не заполнен
     full: isTrue(r.full), // фулл-тайм: на машину выдан чартер
@@ -521,6 +531,7 @@ function route() {
   const h = readHash();
   if (h.c !== champ) selectChamp(h.c);
   if (!DATA) return;
+  h.season = yearResolver(DATA.seasons.map(s => s.key))(h.season); // старая ссылка: дата сезона без года
   const season = h.season === 'all' || DATA.seasons.some(s => s.key === h.season) ? h.season : (DATA.seasons.findLast(s => s.list.length) || DATA.seasons.at(-1))?.key ?? 'all';
   if (h.tab !== tab || season !== cur) { tab = h.tab; cur = season; renderSeasonBar(); renderMain(); }
   if (h.pilot && (DATA.pilots.has(h.pilot) || DATA.entries.some(e => e.driver === h.pilot))) openPilot(h.pilot);
