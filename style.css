@@ -43,6 +43,15 @@ header { display: flex; align-items: flex-end; min-height: 220px; position: rela
 header::before { content: ""; position: absolute; inset: 0; background: no-repeat 50% 50% / cover; }
 header[data-photo="13"]::before { background-image: url(hero/13.webp); background-position: 50% 30%; }
 header[data-photo="15"]::before { background-image: url(hero/15.webp); background-position: 50% 23%; }
+/* Гордон на фото слева, как раз под плашкой с названием: сдвигаем снимок вправо,
+   а освободившийся край над плашкой заполняет его же зеркальное продолжение,
+   притемнённое, чтобы симметрия не бросалась в глаза.
+   21.875% = 28/128: столько снимка помещается слева от Гордона */
+@media (min-width: 701px) {
+  header[data-photo="15"]::before { left: 21.875%; background: linear-gradient(to right, rgb(8 10 14 / .6), transparent 26%), url(hero/15.webp) no-repeat 0 20% / 100% auto; }
+  header[data-photo="15"]::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(21.875% + 1px); transform: scaleX(-1); background: linear-gradient(to right, rgb(8 10 14 / .6), rgb(8 10 14 / .9)), url(hero/15.webp) no-repeat 0 20% / 357.14% auto; }
+  .hero-in { z-index: 1; }
+}
 .hero-in { position: relative; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; }
 .brand { position: relative; padding: 26px 34px 22px 0; }
 .brand::before { content: ""; position: absolute; inset: 0 0 0 -100vw; transform: skewX(-15.3deg); transform-origin: 100% 100%; background: linear-gradient(to left, var(--red) 0 10px, #0e0f10 10px 16px, #a9acae 16px 22px, transparent 22px), var(--carbon); }
