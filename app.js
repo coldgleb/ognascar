@@ -209,7 +209,9 @@ function parse({ results, points, charters, teams, drivers, stages, penalties, t
   // Чартеры: после служебных колонок идут сезоны (заголовок — дата);
   // колонка без заголовка, но с отметками — следующий сезон
   const ch = sheetRows(charters, { team: /^команд/, 'color?': /^цвет/, 'full?': /^фулл|^full/, num: /^№$/, driver: /^гонщ/ }, 'Чартеры');
-  const cols = ch.head.map((h, i) => i > ch.last && ((yearDates ? DATE_Y : /^\d{1,2}[./]\d{1,2}/).test(h) ? normDate(h) : !h && ch.some(r => isTrue(r._r[i])) ? NEXT : null));
+  // дата без года (NASCAR 15) — год берём из «Этапов» по дню и месяцу, иначе сезон распадётся на два
+  const stageDate = h => DATE_Y.test(h) ? normDate(h) : [...races.values()].find(r => dateKey(r.date) % 10000 === dateKey(h))?.date ?? h;
+  const cols = ch.head.map((h, i) => i > ch.last && ((yearDates ? DATE_Y : /^\d{1,2}[./]\d{1,2}/).test(h) ? stageDate(h) : !h && ch.some(r => isTrue(r._r[i])) ? NEXT : null));
   const entries = ch.filter(r => r.num).map(r => ({
     maker: teamInfo.get(r.team)?.maker || '', team: r.team, color: parseColor(r.color), num: r.num, driver: cols.some(Boolean) ? resolve(r.driver) : '', // сезонов на листе нет — состав ещё не заполнен
     full: isTrue(r.full), // фулл-тайм: на машину выдан чартер
@@ -1063,7 +1065,7 @@ after.makers = () => {
   const labels = seasons.map(s => `Сезон ${s.n} · ${dm(s.date)}`);
   charts.push(new Chart(document.getElementById('mkshare'), {
     type: 'bar',
-    data: { labels, datasets: ms.map(m => ({ label: m.name, data: seasons.map((s, i) => totals[i] ? +(per(m, s).pts / totals[i] * 100).toFixed(1) : 0), backgroundColor: seasons.map((_, i) => alpha(css(MAKER_VAR[m.name] || '--line-off'), i)), borderColor: css('--surface'), borderWidth: 2, borderSkipped: false, stack: 's' })) },
+    data: { labels, datasets: ms.map(m => ({ label: m.name, data: seasons.map((s, i) => totals[i] ? +(per(m, s).pts / totals[i] * 100).toFixed(1) : 0), backgroundColor: seasons.map((_, i) => alpha(css(MAKER_VAR[m.name] || '--line-off'), i)), borderColor: css('--surface'), borderWidth: { top: 1 } /* рамка со всех сторон съедала доли в 2–3% */, borderSkipped: false, stack: 's' })) },
     options: { ...common(v => v + '%', { callbacks: { label: i => ` ${i.dataset.label}: ${i.raw}% (${per(ms[i.datasetIndex], seasons[i.dataIndex]).pts} очк.)` } }), scales: { ...common(v => v + '%').scales, x: { ...common().scales.x, stacked: true }, y: { ...common(v => v + '%').scales.y, stacked: true, max: 100 } } },
   }));
   charts.push(new Chart(document.getElementById('mkwins'), {
@@ -1402,11 +1404,12 @@ function toggle(who, quiet) {
 let chart;
 function drawChart() {
   const { list, standings, progress } = V;
+  const dot = ({ chart }) => chart.width / list.length < 14 ? 0 : 4; // гонок много, а экран узкий — точки закрыли бы линии
   chart = new Chart(document.getElementById('chart'), {
     type: 'line',
     data: {
       labels: list.map(s => (cur === 'all' ? raceName(s) : trackName(s.track)) + (s.counted ? '' : ' · вне зачёта')),
-      datasets: [...standings].reverse().map(d => ({ label: d.who, data: progress[d.who], borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: 0 })),
+      datasets: [...standings].reverse().map(d => ({ label: d.who, data: progress[d.who], borderWidth: 2, pointRadius: dot, pointHoverRadius: 6, tension: 0 })),
     },
     options: {
       maintainAspectRatio: false, animation: false,
