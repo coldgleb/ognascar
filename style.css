@@ -49,12 +49,14 @@ header h1 { margin: 0; line-height: 0; transition: opacity .2s; }
 .picker { display: flex; align-items: center; }
 .picker-btn { padding: 8px 12px; background: rgb(120 124 128 / .75); color: #fff; font: 700 18px/1.1 var(--f-h); letter-spacing: -.03em; }
 .picker-btn:hover, .picking .picker-btn { background: var(--cyan); }
-/* меню закрыто — колонка нулевой ширины, логотипы уезжают за правый край */
-.picker-out { display: grid; grid-template-columns: 0fr; transition: grid-template-columns .3s ease-out; }
-.picking .picker-out { grid-template-columns: 1fr; }
-.champs { min-width: 0; overflow: hidden; visibility: hidden; transition: visibility .3s; }
+/* меню — окошко, которое сужается до нуля: лента логотипов едет вправо вместе с кнопкой
+   и уходит за край по одному — сначала правый, потом левый */
+.picker { --logo: 136px; --lead: 18px; --gap: 14px; }
+.picker-out { width: 0; overflow: hidden; transition: width .6s cubic-bezier(.45, 0, .2, 1); }
+.picking .picker-out { width: calc(var(--lead) + 2 * var(--logo) + var(--gap) + 4px); }
+.champs { width: max-content; visibility: hidden; transition: visibility .6s; }
 .picking .champs { visibility: visible; }
-@media (prefers-reduced-motion: reduce) { header h1, .picker-out, .champs { transition: none; } }
+@media (prefers-reduced-motion: reduce) { header h1, .picker-out, .champs { transition: none !important; } }
 .toolbar { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
 button { font: inherit; color: var(--text); background: var(--surface-2); border: 0; padding: 6px 12px; cursor: pointer; }
 button:hover { background: var(--border); }
@@ -192,14 +194,14 @@ section.first { margin-top: 0; }
 .bar-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .bar-row .main-nav { flex: 1; min-width: 0; }
 /* переключатель чемпионатов — логотипы; открытый обведён, второй приглушён */
-.champs { display: flex; gap: 14px; }
+.champs { display: flex; gap: var(--gap); }
 .champs button { flex: none; margin: 4px 0; }
-.champs button:first-child { margin-left: 18px; }
+.champs button:first-child { margin-left: var(--lead); }
 .champs button:last-child { margin-right: 4px; }
 .champs button { padding: 0; border: 0; background: none; line-height: 0; filter: brightness(.5); transition: filter .12s; }
 .champs button:hover, .champs button:focus-visible { filter: brightness(.85); }
 .champs button[aria-pressed="true"] { filter: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-.champs img { display: block; width: 136px; height: auto; }
+.champs img { display: block; width: var(--logo); height: auto; }
 .seg button { border: 0; font-size: 13px; }
 .seg button[aria-pressed="true"] { background: var(--cyan); color: #fff; }
 th small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
@@ -735,15 +737,17 @@ footer { color: #fff; text-shadow: 0 1px 2px #000; }
   .tiles:has(> .tile > .door) > .leader { grid-column: 1 / -1; }
   header { min-height: 200px; }
   .hero-in { height: 76px; }
-  .champs img { width: 104px; }
+  .picker { --logo: 104px; }
   header .toolbar { position: absolute; top: 10px; right: 16px; }
 }
 @media (max-width: 600px) {
-  .picking h1 { opacity: 0; width: 0; visibility: hidden; }
+  /* название вне потока: гаснет, когда меню выезжает, и появляется, когда кнопка уже уехала */
+  .brand { position: absolute; pointer-events: none; }
+  .picker { margin-left: auto; }
+  header h1 { transition: opacity .2s .4s, visibility 0s .4s; }
+  .picking h1 { opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
   .picker-btn { padding: 6px 9px; font-size: 15px; }
-  .champs img { width: 84px; }
-  .champs { gap: 10px; }
-  .champs button:first-child { margin-left: 12px; }
+  .picker { --logo: 84px; --lead: 12px; --gap: 10px; }
 }
 @media (max-width: 600px) {
   section:has(> h2, > .head-row) { padding: 0 8px 8px; margin-left: -8px; margin-right: -8px; }
@@ -754,7 +758,7 @@ footer { color: #fff; text-shadow: 0 1px 2px #000; }
   .head-row:has(h2) { padding-right: 12px; }
   .head-row:has(h2) > :not(h2) { margin-right: 0; }
 }
-@media (max-width: 360px) { .champs img { width: 66px; } }
+@media (max-width: 360px) { .picker { --logo: 66px; } }
 /* таблица «Все сезоны» — 15 столбцов: плотнее, чтобы на ноутбуке помещалась без прокрутки */
 .data:has(th:nth-child(14)):not(.matrix) { font-size: 15px; }
 .data:has(th:nth-child(14)):not(.matrix) :is(th, td) { padding-left: 5px; padding-right: 5px; }
