@@ -281,9 +281,10 @@ tr.sel td { background: color-mix(in srgb, var(--pos) 45%, transparent); }
 .tc { display: flex; flex-direction: column; gap: 10px; padding: 0 0 14px; color: var(--text); text-decoration: none; overflow: hidden; }
 .tc:hover { box-shadow: 0 0 0 2px var(--cs); }
 /* место, логотип и название — на одной линии; высота на три строки названия, чтобы шапки в ряду совпадали */
-.tc-head { display: grid; grid-template-columns: auto auto 1fr; align-items: center; column-gap: 10px; min-height: 94px; padding: 12px 14px; background: color-mix(in srgb, var(--c) 28%, var(--surface)); border-top: 5px solid var(--cs); }
+.tc-head { display: grid; grid-template-columns: auto auto 1fr; align-items: center; column-gap: 8px; min-height: 94px; padding: 12px 14px; background: color-mix(in srgb, var(--c) 28%, var(--surface)); border-top: 5px solid var(--cs); }
 .tc-rank { font: 700 28px/1 var(--f); }
 .tc-name { font: 700 20px/1.1 var(--f); }
+.nobr { white-space: nowrap; } /* «Stewart-Haas» не рвётся по дефису */
 /* марка — в правом нижнем углу карточки */
 .tc { position: relative; }
 .tc-maker { position: absolute; right: 14px; bottom: 16px; }
@@ -599,7 +600,7 @@ dialog#dlg { overflow-x: hidden; }
 .tl.noimg .tl-img { display: none; }
 .tl.noimg .tlogo { display: inline-block; }
 /* место под логотип одной ширины: названия начинаются на одной линии */
-.tc-head .tl { width: 72px; justify-content: center; }
+.tc-head .tl { width: 68px; justify-content: center; }
 .tname span.tl { width: 64px; justify-content: center; }
 .tc-head .tl-img { height: 38px; max-width: 100%; }
 .tname .tl-img { height: 20px; max-width: 64px; }

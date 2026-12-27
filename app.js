@@ -955,7 +955,7 @@ function viewTeams() {
     ${h2('Команды', scopeLabel())}
     <div class="grid tgrid">${list.map(x => {
     const { t, rank, pts } = x, wb = winOrBest(x); return `<a href="#" class="card tc" data-team="${esc(t.name)}" style="--c:${t.color}">
-      <span class="tc-head"><span class="tc-rank${medal(rank)}">P${rank}</span>${teamLogo(t.name)}<span class="tc-name">${esc(t.name)}</span><span class="tc-maker">${[...t.makers].map(makerLogo).join(' ')}</span></span>
+      <span class="tc-head"><span class="tc-rank${medal(rank)}">P${rank}</span>${teamLogo(t.name)}<span class="tc-name">${esc(t.name).replace(/\S+-\S+/g, '<span class="nobr">$&</span>')}</span><span class="tc-maker">${[...t.makers].map(makerLogo).join(' ')}</span></span>
       <span class="tc-nums">${[...new Set(t.entries.filter(e => e.driver).map(e => e.num))].map(n => door(n, numColor(t.entries, n), 'm', `<span class="car" style="--c:${numColor(t.entries, n)}">#${esc(n)}</span>`)).join(' ')}</span>
       <span class="tc-pilots">${pilotsOf(t).map(p => `<span class="pchip${p.cur ? ' cur' : ' past'}" ${tipAttr([p.cur ? (season ? 'Выезжал в этом сезоне' : 'Выезжал в последнем сезоне') : (season ? 'В этом сезоне не выезжал' : 'В последнем сезоне не выезжал')])}>${esc(nm(p.w))}</span>`).join('')}</span>
       <span class="tc-stats"><span><b>${pts}</b>очки</span><span><b>${wb.num}</b>${wb.short}</span></span>
