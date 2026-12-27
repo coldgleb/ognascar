@@ -179,8 +179,12 @@ section.first { margin-top: 0; }
 header { flex-wrap: nowrap; }
 .brand { flex: 1; min-width: 0; }
 .head-side { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 12px; }
-.champs { margin-top: 8px; }
-.champs button { white-space: nowrap; }
+/* переключатель чемпионатов — логотипы; открытый обведён, второй приглушён */
+.champs { display: flex; gap: 12px; margin-top: 8px; }
+.champs button { padding: 0; border: 0; background: none; border-radius: 6px; line-height: 0; opacity: .45; transition: opacity .12s; }
+.champs button:hover, .champs button:focus-visible { opacity: .85; }
+.champs button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.champs img { display: block; width: 150px; height: auto; }
 .seg button { border: 0; border-radius: 0; font-size: 13px; }
 .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 th small { display: block; font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
@@ -486,11 +490,12 @@ section[id^="s-"] { scroll-margin-top: calc(var(--bars-h, 100px) + 12px); }
   header h1 { font-size: 26px; line-height: 1; }
   .toolbar { flex: none; }
   .head-side { flex: none; justify-content: flex-start; gap: 8px; }
-  .champs { margin-top: 0; }
-  .champs button { font-size: 12px; padding: 5px 8px; }
+  .champs { margin: 4px 4px 0 0; gap: 10px; }
+  .champs button { border-radius: 4px; }
+  .champs img { width: 74px; }
 }
 
-@media (max-width: 360px) { .champs button { font-size: 11px; padding: 5px 6px; } .toolbar { gap: 3px; } }
+@media (max-width: 360px) { .champs img { width: 64px; } .toolbar { gap: 3px; } }
 
 /* матрица «Все сезоны»: группы колонок по сезонам */
 .matrix .grp-head th { padding: 8px 4px 2px; font-size: 12px; text-transform: none; letter-spacing: 0; border-bottom: 0; }
