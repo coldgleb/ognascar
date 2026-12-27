@@ -336,11 +336,14 @@ td.c, th.c { text-align: center; }
 h2 + .season-group { margin-top: 20px; }
 .tc-stats span.gold b { color: var(--gold); }
 
-/* фулл-тайм (чартер): прямоугольник вокруг номера и рамка ячейки сезона — в цвет машины */
-.carnum.ft > * { border: 2px solid var(--cs); border-radius: 6px; padding: 4px; }
-.cc.ft, .tl-item.ft { box-shadow: inset 0 0 0 2px var(--cs); }
+/* фулл-тайм (чартер): рамка в цвет машины, метка — справа снизу внутри неё */
+.ftb { display: inline-block; flex: none; font: 700 9px/1 Inter, sans-serif; letter-spacing: .04em; padding: 3px 4px; border-radius: 4px; background: var(--text); color: var(--bg); }
+.carnum.ft { gap: 2px; padding: 4px; border: 2px solid var(--cs); border-radius: 6px; }
+.carnum .ftb { align-self: flex-end; }
+.cc.ft, .tl-item.ft { position: relative; box-shadow: inset 0 0 0 2px var(--cs); }
 .tl-item.ft.sel { box-shadow: inset 0 0 0 2px var(--cs), 0 0 0 2px var(--text); }
-.ft-key { width: 20px; height: 14px; border: 2px solid var(--accent); border-radius: 4px; box-sizing: border-box; }
+.cc .ftb, .tl-item .ftb { position: absolute; right: 6px; bottom: 6px; }
+.cc.ft .res, .tl-item.ft .tl-sub { padding-right: 26px; }
 .mult { font-style: normal; font-size: .6em; font-weight: 600; opacity: .75; text-transform: none; letter-spacing: 0; }
 
 /* справка */
@@ -593,7 +596,8 @@ dialog#dlg { overflow-x: hidden; }
 td .door-s, .tl-sub .door-s { margin-right: 4px; }
 .tc-nums:has(.door) { gap: 8px; }
 .pgrid:has(.door) .pc { grid-template-columns: 92px 1fr auto; min-height: 68px; }
-.carcard:has(.door) { grid-template-columns: 84px 1fr; }
+.carcard:has(.door) { grid-template-columns: 98px 1fr; }
+.carnum .door { --h: 40px; }
 .carnum { justify-content: center; }
 .cm th:has(.door) { padding: 0 4px; }
 .cc:not(:has(.num)) { grid-template-columns: 1fr; }
