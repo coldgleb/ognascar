@@ -66,7 +66,7 @@ const TEAM_MONO = {
   'Circle Sport': 'CS', 'NEMCO-Jay Robinson Racing': 'NEM',
 };
 const lightHex = hex => { const n = parseInt(hex.slice(1), 16), [r, g, b] = [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b > .35; };
-// Логотипы — имя файла в колонке «Логотип» листа «Команды» (например, hms.png), сами файлы — в logos/, общие для чемпионатов.
+// Логотипы — имя файла в колонке «Логотип» листа «Команды» (например, Hendrick.png), сами файлы — в logos/, общие для чемпионатов.
 // Имя без расширения — пробуются .svg и .png. Пустая ячейка или файла нет — эмблема с буквами.
 const logoSrcs = file => (/\.[a-z]+$/i.test(file) ? [file] : [`${file}.svg`, `${file}.png`]).map(f => `logos/${encodeURIComponent(f)}`);
 // Файл не нашёлся — следующий вариант из data-next; варианты кончились — буквы
