@@ -209,9 +209,7 @@ function parse({ results, points, charters, teams, drivers, stages, penalties, t
   // Чартеры: после служебных колонок идут сезоны (заголовок — дата);
   // колонка без заголовка, но с отметками — следующий сезон
   const ch = sheetRows(charters, { team: /^команд/, 'color?': /^цвет/, 'full?': /^фулл|^full/, num: /^№$/, driver: /^гонщ/ }, 'Чартеры');
-  // дата без года (NASCAR 15) — год берём из «Этапов» по дню и месяцу, иначе сезон распадётся на два
-  const stageDate = h => DATE_Y.test(h) ? normDate(h) : [...races.values()].find(r => dateKey(r.date) % 10000 === dateKey(h))?.date ?? h;
-  const cols = ch.head.map((h, i) => i > ch.last && ((yearDates ? DATE_Y : /^\d{1,2}[./]\d{1,2}/).test(h) ? stageDate(h) : !h && ch.some(r => isTrue(r._r[i])) ? NEXT : null));
+  const cols = ch.head.map((h, i) => i > ch.last && ((yearDates ? DATE_Y : /^\d{1,2}[./]\d{1,2}/).test(h) ? normDate(h) : !h && ch.some(r => isTrue(r._r[i])) ? NEXT : null));
   const entries = ch.filter(r => r.num).map(r => ({
     maker: teamInfo.get(r.team)?.maker || '', team: r.team, color: parseColor(r.color), num: r.num, driver: cols.some(Boolean) ? resolve(r.driver) : '', // сезонов на листе нет — состав ещё не заполнен
     full: isTrue(r.full), // фулл-тайм: на машину выдан чартер
