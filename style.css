@@ -589,11 +589,11 @@ dialog#dlg { overflow-x: hidden; }
 .f-main b { display: inline-flex; align-items: center; gap: 6px; }
 .f-main .tlogo { width: 20px; height: 20px; }
 
-/* логотип команды: картинка на светлой подложке (тёмные логотипы видны и в тёмной теме); нет файла — эмблема с буквами */
+/* логотип команды: прозрачная картинка; нет файла — эмблема с буквами */
 .tl { display: inline-flex; align-items: center; flex: none; }
 .tl-img { height: 28px; max-width: 84px; object-fit: contain; box-sizing: content-box; }
-/* светлая подложка у всех логотипов: тёмные не видны на чёрном */
-.tl-img { background: #fff; padding: 2px 5px; }
+/* тонкая светлая обводка по контуру: чёрные детали логотипов не теряются на тёмном фоне */
+.tl-img { filter: drop-shadow(1px 0 #fff) drop-shadow(-1px 0 #fff) drop-shadow(0 1px #fff) drop-shadow(0 -1px #fff); } /* целые px: дробные ложатся неровно */
 .tl .tlogo { display: none; }
 .tl.noimg .tl-img { display: none; }
 .tl.noimg .tlogo { display: inline-block; }
