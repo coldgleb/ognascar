@@ -1360,6 +1360,7 @@ const skeleton = () => `<div class="skel" aria-busy="true" aria-label="Загр�
 const cache = {}, pending = {};
 const reloadBtn = document.getElementById('reload');
 function renderHead() {
+  document.getElementById('hero').dataset.photo = champ;
   document.querySelectorAll('#champs [data-champ]').forEach(b => b.setAttribute('aria-pressed', b.dataset.champ === champ));
   reloadBtn.disabled = !!pending[champ]; reloadBtn.classList.toggle('loading', !!pending[champ]);
   const sub = document.getElementById('subtitle'), upd = document.getElementById('updated');
