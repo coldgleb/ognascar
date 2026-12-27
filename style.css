@@ -38,6 +38,8 @@ header {
   --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --border: #45443f;
   --text: #ffffff; --text-2: #dddcd3; --muted: #b5b4aa;
 }
+/* линия снизу: слева шапка одного цвета со страницей, без неё край не виден */
+header::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--border); }
 header::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 72%; background: no-repeat 50% 50% / cover; -webkit-mask-image: linear-gradient(to right, transparent, #000 50%); mask-image: linear-gradient(to right, transparent, #000 50%); }
 header[data-photo="13"]::before { background-image: url(hero/13.webp); background-position: 50% 30%; }
 header[data-photo="15"]::before { background-image: url(hero/15.webp); background-position: 50% 16%; }
@@ -186,6 +188,12 @@ section.first { margin-top: 0; }
 .head-row h2 { margin: 0; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
 .brand { flex: 1; min-width: 0; }
+/* левая колонка по тем же краям, что правая: верх букв заголовка — по верху логотипов, низ подписи — по низу кнопок */
+@media (min-width: 601px) {
+  .brand { align-self: stretch; display: flex; flex-direction: column; }
+  .brand h1 { margin: -.09em 0 auto; font-size: clamp(40px, 6.4vw, 76px); }
+  .brand .updated { margin-bottom: -5px !important; }
+}
 .head-side { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 12px; }
 /* переключатель чемпионатов — логотипы; открытый обведён, второй приглушён */
 .champs { display: flex; gap: 12px; margin-top: 4px; }
