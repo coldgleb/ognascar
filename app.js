@@ -858,8 +858,9 @@ function records() {
   return [
     { title: 'Титулы', icon: '🏆', rows: countBy((d, s) => s.champs.includes(d.who)), all: true },
     { title: 'Вице-чемпион', icon: '🥈', rows: countBy(d => d.rank === 2), all: true },
+    { title: '3-е место', icon: '🥉', rows: countBy(d => d.rank === 3), all: true },
     { title: 'Победы', icon: '🏁', rows: stat('wins') },
-    { title: 'Топ-3', icon: '🥉', rows: top3 },
+    { title: 'Топ-3', icon: '🏅', rows: top3 },
     { title: 'Идеальные гонки', icon: '✦', rows: stat('perfect') },
     { title: 'Лидер кругов', icon: '★', rows: stat('most'), hint: 'гонок с наибольшим лидированием' },
     { title: 'Победы марок', icon: '🏭', rows: makers, maker: true },
@@ -884,12 +885,14 @@ const carFor = who => seasonOf() ? chOf(who, seasonOf().date) : lastCar(who); //
 function pilotsTable() {
   const season = seasonOf(), st = V.standings;
   ensurePicked();
-  const R = records(), rec = { t: Object.fromEntries(R[0].rows), v: Object.fromEntries(R[1].rows), fw: Object.fromEntries(R[7].rows) };
-  return `<div class="card scroll"><table class="data sticky" data-move="Титулы,Вице,Машина" data-after="Отст.">
-      <thead><tr><th data-best="none">#</th><th data-best="none">Пилот</th><th data-best="none" data-rank="off">Машина</th>${season ? '' : '<th class="r">Титулы</th><th class="r">Вице</th>'}<th class="r" data-best="none">Очки</th><th class="r" data-best="none">Отст.</th><th class="r">Старты</th><th class="r">Победы</th><th class="r">Подиумы</th><th class="r" data-best="min">Ср. место</th><th class="r">Лидировал</th><th class="r">Лидер кругов</th><th class="r" data-best="max1">Идеальные</th>${season ? '' : '<th class="r" data-best="min">1-я победа</th>'}<th class="r" data-best="zero">DNF</th></tr></thead>
+  const R = records(), of = title => Object.fromEntries(R.find(b => b.title === title).rows);
+  const t = of('Титулы'), v = of('Вице-чемпион'), third = of('3-е место'), fw = of('Первая победа');
+  const top3 = who => (t[who] || 0) + (v[who] || 0) + (third[who] || 0); // сезонов, законченных в тройке
+  return `<div class="card scroll"><table class="data sticky" data-move="Титулы,Топ-3,Машина" data-after="Отст.">
+      <thead><tr><th data-best="none">#</th><th data-best="none">Пилот</th><th data-best="none" data-rank="off">Машина</th>${season ? '' : '<th class="r">Титулы</th><th class="r" title="Сезонов, законченных на 1–3-м месте">Топ-3</th>'}<th class="r" data-best="none">Очки</th><th class="r" data-best="none">Отст.</th><th class="r">Старты</th><th class="r">Победы</th><th class="r">Подиумы</th><th class="r" data-best="min">Ср. место</th><th class="r">Лидировал</th><th class="r">Лидер кругов</th><th class="r" data-best="max1">Идеальные</th>${season ? '' : '<th class="r" data-best="min">1-я победа</th>'}<th class="r" data-best="zero">DNF</th></tr></thead>
       <tbody>${st.map(d => `<tr><td class="pos${medal(d.rank)}" data-v="${d.rank}">${d.rank}</td><td data-v="${esc(nm(d.who))}"><span class="swatch" data-sw="${esc(d.who)}" style="background:${colorOf(d.who)}"></span>${plink(d.who)}</td><td data-v="${esc(carFor(d.who)?.num ?? '')}">${carTag(carFor(d.who))}</td>
-        ${season ? '' : `<td class="r" data-v="${rec.t[d.who] || 0}">${zero(rec.t[d.who])}</td><td class="r" data-v="${rec.v[d.who] || 0}">${zero(rec.v[d.who])}</td>`}<td class="r pts">${d.pts}</td><td class="r muted" data-v="${round(st[0].pts - d.pts)}">${d.rank === 1 ? '—' : '−' + round(st[0].pts - d.pts)}</td><td class="r">${d.starts}</td><td class="r">${zero(d.wins)}</td><td class="r">${zero(d.podiums)}</td>
-        <td class="r" data-v="${d.avg ?? ''}">${d.avg == null ? '—' : d.avg.toFixed(1)}</td><td class="r">${d.led}</td><td class="r">${zero(d.most)}</td><td class="r">${zero(d.perfect)}</td>${season ? '' : `<td class="r" data-v="${rec.fw[d.who] ?? ''}">${rec.fw[d.who] ?? '<span class="muted">—</span>'}</td>`}<td class="r">${zero(d.dnf)}</td></tr>`).join('')}</tbody>
+        ${season ? '' : `<td class="r" data-v="${t[d.who] || 0}">${zero(t[d.who])}</td><td class="r" data-v="${top3(d.who)}">${zero(top3(d.who))}</td>`}<td class="r pts">${d.pts}</td><td class="r muted" data-v="${round(st[0].pts - d.pts)}">${d.rank === 1 ? '—' : '−' + round(st[0].pts - d.pts)}</td><td class="r">${d.starts}</td><td class="r">${zero(d.wins)}</td><td class="r">${zero(d.podiums)}</td>
+        <td class="r" data-v="${d.avg ?? ''}">${d.avg == null ? '—' : d.avg.toFixed(1)}</td><td class="r">${d.led}</td><td class="r">${zero(d.most)}</td><td class="r">${zero(d.perfect)}</td>${season ? '' : `<td class="r" data-v="${fw[d.who] ?? ''}">${fw[d.who] ?? '<span class="muted">—</span>'}</td>`}<td class="r">${zero(d.dnf)}</td></tr>`).join('')}</tbody>
     </table></div>`;
 }
 

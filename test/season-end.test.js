@@ -52,4 +52,15 @@ describe('Таблица пилотов', () => {
     assert.equal(html.match(/class="swatch"/g).length, data.all.standings.length);
     assert.match(html, /background:var\(--s1\)/);
   });
+  test('«Топ-3» во «Всех сезонах» — сезоны, законченные в тройке; в одном сезоне столбца нет', () => {
+    const data = season(), html = show('pilotsTable', data, 'all');
+    const places = who => data.seasons.filter(s => s.standings.some(d => d.who === who && d.rank <= 3)).length;
+    for (const d of data.all.standings) {
+      const row = html.split('<tr>').find(r => r.includes(`data-pilot="${d.who}"`));
+      assert.equal(+row.match(/<td class="r" data-v="\d+">.*?<\/td><td class="r" data-v="(\d+)">/)[1], places(d.who));
+    }
+    assert.doesNotMatch(html, /Вице/);
+    assert.doesNotMatch(show('pilotsTable', data, data.seasons[0].key), />Топ-3</);
+    assert.match(show('viewRecords', data, 'all'), /3-е место/);
+  });
 });
