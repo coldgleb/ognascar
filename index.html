@@ -4,16 +4,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OG NASCAR Чемпионат</title>
+  <title>OG NASCAR</title>
   <meta name="description"
     content="Чемпионат OG Chat по NASCAR: сезоны, личный зачёт, протоколы гонок, пилоты, команды, производители и чартеры.">
-  <meta name="theme-color" content="#111110">
+  <meta name="theme-color" content="#0e0f10">
   <link rel="icon"
-    href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23111110%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22Arial Black,Arial%22 font-size=%2215%22 font-weight=%22900%22 fill=%22%23e34948%22 text-anchor=%22middle%22%3EOG%3C/text%3E%3C/svg%3E">
+    href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 fill=%22%23cf3a3e%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-family=%22Arial Black,Arial%22 font-size=%2215%22 font-weight=%22900%22 fill=%22%23fff%22 text-anchor=%22middle%22%3EOG%3C/text%3E%3C/svg%3E">
   <!-- превью ссылки в мессенджерах и соцсетях -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="OG NASCAR Чемпионат">
-  <meta property="og:title" content="OG NASCAR Чемпионат">
+  <meta property="og:site_name" content="OG NASCAR">
+  <meta property="og:title" content="OG NASCAR">
   <meta property="og:description"
     content="Сезоны, личный зачёт, протоколы гонок, пилоты, команды и чартеры чемпионата OG Chat.">
   <meta property="og:url" content="https://ognascar.vercel.app/">
@@ -23,23 +23,31 @@
   <meta property="og:locale" content="ru_RU">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://ognascar.vercel.app/og.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap"
-    rel="stylesheet">
+  <link rel="preload" href="fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/jost-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script src="vendor/chart-4.4.4.js"></script>
+  <script>Object.assign(Chart.defaults.font, { family: 'Jost, "Century Gothic", sans-serif', size: 14, weight: 500 });</script>
   <script>try { var t = localStorage.getItem('theme'); } catch (e) { } document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
   <!-- версия = время выкладки этой страницы: иначе браузер может взять из кэша стили и скрипт от прошлой версии, и вёрстка разъедется -->
   <script>var ver = '?v=' + (Date.parse(document.lastModified) || 0); document.write('<link rel="stylesheet" href="style.css' + ver + '">');</script>
 </head>
 
 <body>
+  <!-- значки: рисуются через ic() в app.js -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-cup" viewBox="0 0 24 24"><path d="M7 3h10v7l-3 4h-4l-3-4zM7 5H3v3l4 3M17 5h4v3l-4 3M12 14v4M7 21h10"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 6a7.5 7.5 0 1 0 .01 0M12 10v4l3 1M9 2h6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M4 11v10h16V11M12 15V3M7 7l5-5 5 5"/></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 2v5h-5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 .01 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 15A8.5 8.5 0 0 1 9 4a8.5 8.5 0 1 0 10 11z"/></symbol>
+  </svg>
   <a class="skip" href="#" id="skip">К содержимому</a>
-  <div class="checker" aria-hidden="true"></div>
   <header id="hero">
     <div class="hero-in">
       <div class="brand">
-        <h1>OG NASCAR Чемпионат</h1>
+        <h1><svg class="wordmark" role="img" aria-label="OG NASCAR" viewBox="0 0 417 59.2"><path fill-rule="evenodd" d="M22.3 0L47.4 0L53.6 8.9L42.3 50.3L31.3 59.2L6.2 59.2L0 50.3L11.3 8.9ZM27.6 13L35.1 13L26 46.4L18.5 46.4ZM68.8 0L93.9 0L100.1 8.9L97.9 16.8L80.5 16.8L81.6 13L74.1 13L65 46.4L72.5 46.4L75.2 36.4L71.7 36.4L75.2 23.4L96.1 23.4L88.8 50.3L77.8 59.2L52.7 59.2L46.5 50.3L57.8 8.9ZM140.9 0L158.2 0L163.7 22L169.7 0L186.5 0L170.4 59.2L153.1 59.2L147.6 37.2L141.6 59.2L124.8 59.2ZM200.2 0L225.3 0L231.5 8.9L217.8 59.2L200.4 59.2L205 42.2L197.5 42.2L192.9 59.2L175.5 59.2L189.2 8.9ZM205.5 13L213 13L208.6 29.2L201.1 29.2ZM246.6 0L271.7 0L277.9 8.9L275.7 16.8L258.3 16.8L259.4 13L251.9 13L249 23.4L265.3 23.4L271.6 32L266.6 50.3L255.6 59.2L230.5 59.2L224.3 50.3L226.5 42.2L243.9 42.2L242.8 46.4L250.3 46.4L253 36.4L236.7 36.4L230.4 27.8L235.6 8.9ZM292.9 0L318 0L324.2 8.9L322 16.8L304.6 16.8L305.7 13L298.2 13L289.1 46.4L296.6 46.4L297.7 42.2L315.1 42.2L312.9 50.3L301.9 59.2L276.8 59.2L270.6 50.3L281.9 8.9ZM339.3 0L364.4 0L370.6 8.9L356.9 59.2L339.5 59.2L344.1 42.2L336.6 42.2L332 59.2L314.6 59.2L328.3 8.9ZM344.6 13L352.1 13L347.7 29.2L340.2 29.2ZM377 0L410.7 0L416.9 8.9L411.3 29.6L402.4 37.4L405.9 59.2L388.8 59.2L383.6 39.6L378.3 59.2L360.9 59.2ZM390.9 13L398.4 13L395 25.4L387.5 25.4Z"/></svg></h1>
       </div>
       <div class="head-side">
         <div class="champs" id="champs" role="group" aria-label="Чемпионат"><button data-champ="13"
@@ -56,9 +64,9 @@
           data-tab="pilots">Пилоты</button><button data-tab="teams">Команды</button><button
           data-tab="makers">Производители</button><button data-tab="charters">Чартеры</button><button data-tab="tracks">Трассы</button></nav>
         <div class="toolbar"><button class="icon-btn" id="find-btn" aria-label="Поиск (Ctrl+K)"
-          title="Поиск — Ctrl+K или /">🔍</button><button class="icon-btn" data-help="1" aria-label="Как считаются очки"
+          title="Поиск — Ctrl+K или /"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button><button class="icon-btn" data-help="1" aria-label="Как считаются очки"
           title="Как считаются очки">?</button><button id="theme" class="icon-btn"></button><button id="reload"
-          aria-label="Обновить данные"><span class="ri" aria-hidden="true">↻</span><span class="rl">
+          aria-label="Обновить данные"><span class="ri"><svg class="ic" aria-hidden="true"><use href="#i-reload"/></svg></span><span class="rl">
             Обновить</span></button></div>
       </div>
       <nav class="seasonbar" id="seasonbar" aria-label="Сезон"></nav>
@@ -69,7 +77,7 @@
   <dialog id="dlg">
     <form method="dialog"><button class="dlg-close" aria-label="Закрыть">✕</button></form><button class="dlg-back"
       id="dlg-back" hidden>← Назад</button><button class="dlg-share" id="dlg-share" aria-label="Скопировать ссылку"
-      title="Скопировать ссылку">🔗</button>
+      title="Скопировать ссылку"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button>
     <div id="dlg-body"></div>
   </dialog>
 
