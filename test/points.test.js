@@ -41,6 +41,16 @@ describe('очки за гонку', () => {
   });
 });
 
+describe('дробные очки', () => {
+  test('через запятую и через точку', () => {
+    for (const v of ['"8,5"', '8.5']) assert.equal(row(season({ points: BOOK.points.replace('2,8', `2,${v}`) }), 1, 'petr').pts, 8.5 + 1);
+  });
+  test('сумма без хвостов округления', () => {
+    const d = season({ points: 'Место,Очки\n1,"0,1"\n2,"0,2"', results: 'Сквозной номер,Место,DNF,Гонщик,Лидирование\n1,1,,ivan,\n2,2,,ivan,' });
+    assert.equal(d.pilots.get('ivan').pts, 0.3);
+  });
+});
+
 describe('штрафы', () => {
   test('пилот сдвигается вниз, очки пересчитываются', () => {
     const d = season(penalty('1,ivan,petr,1,толкнул'));
@@ -50,6 +60,23 @@ describe('штрафы', () => {
   test('ниже последнего места не опускает', () => {
     const d = season(penalty('1,ivan,,10,'));
     assert.deepEqual(race(d, 1).rows.map(r => r.who), ['petr', 'oleg', 'ivan']);
+  });
+});
+
+describe('штраф при пропусках в протоколе', () => {
+  // записаны только места 1, 3 и 4 из большего протокола
+  const gaps = BOOK.results.replace('1,2,FALSE,petr', '1,3,FALSE,petr').replace('1,3,TRUE,oleg', '1,4,TRUE,oleg');
+  const places = (...rows) => race(season({ results: gaps, ...penalty(...rows) }), 1).rows.map(r => [r.pos, r.who, r.pts]);
+  test('места остальных не меняются, лишних очков нет', () => {
+    assert.deepEqual(places('1,ivan,,1,'), [[2, 'ivan', 8 + 2], [3, 'petr', 6 + 1], [4, 'oleg', 5]]);
+  });
+  test('поднимаются только те, кого штраф пропустил вперёд', () => {
+    assert.deepEqual(places('1,petr,,1,'), [[1, 'ivan', 15], [3, 'oleg', 6], [4, 'petr', 5 + 1]]);
+    assert.deepEqual(places('1,ivan,,10,'), [[2, 'petr', 8 + 1], [3, 'oleg', 6], [4, 'ivan', 5 + 2]]);
+  });
+  test('два штрафа в одной гонке применяются по очереди', () => {
+    // ivan 1 → 3, petr 3 → 2; затем petr 2 → 3, ivan 3 → 2
+    assert.deepEqual(places('1,ivan,,2,', '1,petr,,1,'), [[2, 'ivan', 8 + 2], [3, 'petr', 6 + 1], [4, 'oleg', 5]]);
   });
 });
 
@@ -81,6 +108,15 @@ describe('зачёт пилотов', () => {
     });
     assert.deepEqual(table(d.seasons[0]), [[1, 'ivan', 18], [1, 'petr', 18], [3, 'oleg', 12]]);
     assert.deepEqual(d.seasons[0].champs, ['ivan', 'petr']);
+  });
+});
+
+describe('чемпион', () => {
+  test('сезон только из внезачётных гонок титула не даёт', () => {
+    const d = season({ stages: BOOK.stages.replace('10/09/2026,1,Daytona,TRUE', '10/09/2026,1,Daytona,FALSE') });
+    assert.deepEqual(d.seasons[1].champs, []);
+    assert.equal(d.seasons[1].champ, undefined);
+    assert.deepEqual(d.titles, { ivan: 1 });
   });
 });
 
