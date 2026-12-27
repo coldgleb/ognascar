@@ -1074,7 +1074,7 @@ after.makers = () => {
   const labels = seasons.map(s => `Сезон ${s.n} · ${dm(s.date)}`);
   charts.push(new Chart(document.getElementById('mkshare'), {
     type: 'bar',
-    data: { labels, datasets: ms.map(m => ({ label: m.name, data: seasons.map((s, i) => totals[i] ? +(per(m, s).pts / totals[i] * 100).toFixed(1) : 0), backgroundColor: seasons.map((_, i) => alpha(css(MAKER_VAR[m.name] || '--line-off'), i)), borderColor: css('--surface'), borderWidth: 2, borderSkipped: false, stack: 's' })) },
+    data: { labels, datasets: ms.map(m => ({ label: m.name, data: seasons.map((s, i) => totals[i] ? +(per(m, s).pts / totals[i] * 100).toFixed(1) : 0), backgroundColor: seasons.map((_, i) => alpha(css(MAKER_VAR[m.name] || '--line-off'), i)), borderColor: css('--surface'), borderWidth: { top: 1 } /* рамка со всех сторон съедала доли в 2–3% */, borderSkipped: false, stack: 's' })) },
     options: { ...common(v => v + '%', { callbacks: { label: i => ` ${i.dataset.label}: ${i.raw}% (${per(ms[i.datasetIndex], seasons[i.dataIndex]).pts} очк.)` } }), scales: { ...common(v => v + '%').scales, x: { ...common().scales.x, stacked: true }, y: { ...common(v => v + '%').scales.y, stacked: true, max: 100 } } },
   }));
   charts.push(new Chart(document.getElementById('mkwins'), {
@@ -1413,11 +1413,12 @@ function toggle(who, quiet) {
 let chart;
 function drawChart() {
   const { list, standings, progress } = V;
+  const dot = ({ chart }) => chart.width / list.length < 14 ? 0 : 4; // гонок много, а экран узкий — точки закрыли бы линии
   chart = new Chart(document.getElementById('chart'), {
     type: 'line',
     data: {
       labels: list.map(s => (cur === 'all' ? raceName(s) : trackName(s.track)) + (s.counted ? '' : ' · вне зачёта')),
-      datasets: [...standings].reverse().map(d => ({ label: d.who, data: progress[d.who], borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: 0 })),
+      datasets: [...standings].reverse().map(d => ({ label: d.who, data: progress[d.who], borderWidth: 2, pointRadius: dot, pointHoverRadius: 6, tension: 0 })),
     },
     options: {
       maintainAspectRatio: false, animation: false,
