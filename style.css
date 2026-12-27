@@ -32,18 +32,19 @@
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 Inter, system-ui, sans-serif; }
 .wrap { max-width: 1440px; margin: 0 auto; padding: 0 16px 64px; }
 h1, h2, .num { font-family: "Fira Sans Extra Condensed", Inter, sans-serif; }
-/* шапка тёмная в обеих темах: справа фото открытого чемпионата, к заголовку оно растворяется в фоне */
+/* шапка тёмная в обеих темах: фото открытого чемпионата во всю ширину, книзу уходит в фон — там текст и логотипы */
 header {
+  display: flex; align-items: flex-end; min-height: 260px;
   color-scheme: dark; position: relative; overflow: hidden; background: var(--bg); color: var(--text);
   --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --border: #45443f;
   --text: #ffffff; --text-2: #dddcd3; --muted: #b5b4aa;
 }
-/* линия снизу: слева шапка одного цвета со страницей, без неё край не виден */
-header::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--border); }
-header::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 72%; background: no-repeat 50% 50% / cover; -webkit-mask-image: linear-gradient(to right, transparent, #000 50%); mask-image: linear-gradient(to right, transparent, #000 50%); }
+header::before, header::after { content: ""; position: absolute; inset: 0; }
+header::before { background: no-repeat 50% 50% / cover; }
+header::after { background: linear-gradient(to top, #111110, rgb(17 17 16 / .8) 35%, transparent 85%); }
 header[data-photo="13"]::before { background-image: url(hero/13.webp); background-position: 50% 30%; }
-header[data-photo="15"]::before { background-image: url(hero/15.webp); background-position: 50% 16%; }
-.hero-in { position: relative; max-width: 1440px; margin: 0 auto; padding: 20px 16px; display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+header[data-photo="15"]::before { background-image: url(hero/15.webp); background-position: 50% 23%; }
+.hero-in { position: relative; z-index: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 24px 16px; display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; }
 header h1 { margin: 0; font-size: clamp(40px, 7vw, 64px); line-height: .95; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
 header h1 span { color: var(--accent); }
 header p { margin: 8px 0 0; color: var(--text-2); }
@@ -188,15 +189,12 @@ section.first { margin-top: 0; }
 .head-row h2 { margin: 0; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
 .brand { flex: 1; min-width: 0; }
-/* левая колонка по тем же краям, что правая: верх букв заголовка — по верху логотипов, низ подписи — по низу кнопок */
-@media (min-width: 601px) {
-  .brand { align-self: stretch; display: flex; flex-direction: column; }
-  .brand h1 { margin: -.09em 0 auto; font-size: clamp(40px, 6.4vw, 76px); }
-  .brand .updated { margin-bottom: -5px !important; }
-}
-.head-side { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.head-side { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+/* кнопки живут в строке меню; на узком экране app.js переносит их в шапку, чтобы не теснить разделы */
+.bar-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bar-row .main-nav { flex: 1; min-width: 0; }
 /* переключатель чемпионатов — логотипы; открытый обведён, второй приглушён */
-.champs { display: flex; gap: 12px; margin-top: 4px; }
+.champs { display: flex; gap: 12px; margin: 4px; }
 .champs button { padding: 0; border: 0; background: none; border-radius: 6px; line-height: 0; filter: brightness(.5); transition: filter .12s; }
 .champs button:hover, .champs button:focus-visible { filter: brightness(.85); }
 .champs button[aria-pressed="true"] { filter: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
@@ -491,8 +489,9 @@ section[id^="s-"] { scroll-margin-top: calc(var(--bars-h, 100px) + 12px); }
 
 /* телефон: компактная шапка — первым экраном сразу лидер и зачёт */
 @media (max-width: 600px) {
-  .hero-in { padding: 16px; gap: 10px; align-items: start; }
-  header::before { width: 100%; opacity: .45; }
+  header { min-height: 0; }
+  .hero-in { padding: 16px; gap: 10px; }
+  header::after { background: linear-gradient(to top, #111110, rgb(17 17 16 / .55)); }
   header h1 { font-size: 30px; }
   header h1 br { display: none; }
   header p { font-size: 12px; margin-top: 4px; }
@@ -506,7 +505,7 @@ section[id^="s-"] { scroll-margin-top: calc(var(--bars-h, 100px) + 12px); }
   .brand { flex: 1; min-width: 0; }
   header h1 { font-size: 26px; line-height: 1; }
   .toolbar { flex: none; }
-  .head-side { flex: none; justify-content: flex-start; gap: 8px; }
+  .head-side { flex: none; gap: 8px; }
   .champs { margin: 4px 4px 0 0; gap: 10px; }
   .champs button { border-radius: 4px; }
   .champs img { width: 74px; }

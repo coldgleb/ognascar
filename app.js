@@ -679,6 +679,11 @@ document.addEventListener('click', e => {
   e.preventDefault();
   document.getElementById(j.dataset.jump)?.scrollIntoView({ behavior: motion() });
 });
+// кнопки: на широком экране в строке меню, на узком — в шапке под логотипами
+const narrow = matchMedia('(max-width: 860px)');
+const placeToolbar = () => document.querySelector(narrow.matches ? '.head-side' : '.bar-row').append(document.querySelector('.toolbar'));
+narrow.addEventListener('change', placeToolbar);
+placeToolbar();
 const setBarsH = () => document.documentElement.style.setProperty('--bars-h', document.querySelector('.bars').offsetHeight + 'px');
 addEventListener('resize', setBarsH);
 const toTop = document.getElementById('totop');
