@@ -438,8 +438,9 @@ function enhanceTables(root) {
       if (mode === 'none') return;
       const cells = rows().map(r => r.cells[i]).filter(Boolean), nums = cells.map(cellNum);
       const vals = nums.filter(n => n !== null);
-      if (!vals.length || new Set(vals).size < 2) return;
-      const best = mode === 'min' ? Math.min(...vals) : Math.max(...vals);
+      // zero — подсвечиваются только нули, даже если они у всех
+      if (!vals.length || (mode !== 'zero' && new Set(vals).size < 2)) return;
+      const best = mode === 'zero' ? 0 : mode === 'min' ? Math.min(...vals) : Math.max(...vals);
       cells.forEach((c, k) => nums[k] === best && c.classList.add('best'));
     });
     ths.forEach((th, i) => {
@@ -785,7 +786,7 @@ function viewSeasons() {
     <h2>Личный зачёт</h2>
     <div class="card scroll"><table class="data sticky" data-move="Машина,Титулы" data-after="Отст.">
       <thead><tr><th data-best="none">#</th><th data-best="none">Гонщик</th><th data-best="none" data-rank="off">Машина</th>${isAll ? '<th class="r" data-best="none">Титулы</th>' : ''}<th class="r" data-best="none">Очки</th><th data-sort="off" data-best="none"></th><th class="r" data-best="none">Отст.</th><th class="r">Старты</th>
-        <th class="r">Победы</th><th class="r">Подиумы</th><th class="r" data-best="min">Ср. место</th><th class="r">Лидировал</th><th class="r">DNF</th></tr></thead>
+        <th class="r">Победы</th><th class="r">Подиумы</th><th class="r" data-best="min">Ср. место</th><th class="r">Лидировал</th><th class="r" data-best="zero">DNF</th></tr></thead>
       <tbody>${st.map(d => `<tr>
         <td class="pos${medal(d.rank)}" data-v="${d.rank}">${d.rank}</td>
         <td class="drv" data-v="${esc(nm(d.who))}"><span class="swatch" data-sw="${esc(d.who)}"></span>${plink(d.who)}</td>

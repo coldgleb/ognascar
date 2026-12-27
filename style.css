@@ -208,6 +208,7 @@ th.sortable:hover { color: var(--text); }
 th[data-dir="asc"]::after { content: " ▲"; font-size: 9px; }
 th[data-dir="desc"]::after { content: " ▼"; font-size: 9px; }
 td.best { background: var(--best); font-weight: 700; }
+td.best .muted { color: inherit; }
 tr.sel td { background: color-mix(in srgb, var(--s1) 10%, transparent); }
 
 /* подсказка */
