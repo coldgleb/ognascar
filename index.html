@@ -27,9 +27,10 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Fira+Sans+Extra+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap"
     rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="vendor/chart-4.4.4.js"></script>
   <script>try { var t = localStorage.getItem('theme'); } catch (e) { } document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
-  <link rel="stylesheet" href="style.css">
+  <!-- версия = время выкладки этой страницы: иначе браузер может взять из кэша стили и скрипт от прошлой версии, и вёрстка разъедется -->
+  <script>var ver = '?v=' + (Date.parse(document.lastModified) || 0); document.write('<link rel="stylesheet" href="style.css' + ver + '">');</script>
 </head>
 
 <body>
@@ -80,7 +81,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <button id="totop" class="totop" hidden aria-label="Наверх">↑</button>
   <div class="tip" id="tip" role="tooltip" hidden></div>
-  <script src="app.js"></script>
+  <script>document.write('<script src="app.js' + ver + '"><\/script>');</script>
 </body>
 
 </html>

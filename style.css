@@ -41,7 +41,7 @@ header {
 header::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 72%; background: no-repeat 50% 50% / cover; -webkit-mask-image: linear-gradient(to right, transparent, #000 50%); mask-image: linear-gradient(to right, transparent, #000 50%); }
 header[data-photo="13"]::before { background-image: url(hero/13.webp); background-position: 50% 30%; }
 header[data-photo="15"]::before { background-image: url(hero/15.webp); background-position: 50% 16%; }
-.hero-in { position: relative; max-width: 1440px; margin: 0 auto; padding: 20px 16px 18px; display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+.hero-in { position: relative; max-width: 1440px; margin: 0 auto; padding: 20px 16px; display: flex; gap: 16px; align-items: center; justify-content: space-between; }
 header h1 { margin: 0; font-size: clamp(40px, 7vw, 64px); line-height: .95; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
 header h1 span { color: var(--accent); }
 header p { margin: 8px 0 0; color: var(--text-2); }
@@ -483,7 +483,7 @@ section[id^="s-"] { scroll-margin-top: calc(var(--bars-h, 100px) + 12px); }
 
 /* телефон: компактная шапка — первым экраном сразу лидер и зачёт */
 @media (max-width: 600px) {
-  .hero-in { padding: 16px 16px 14px; gap: 10px; align-items: start; }
+  .hero-in { padding: 16px; gap: 10px; align-items: start; }
   header::before { width: 100%; opacity: .45; }
   header h1 { font-size: 30px; }
   header h1 br { display: none; }
