@@ -66,7 +66,7 @@ function teamImgFail(img) {
   else img.parentNode.classList.add('noimg');
 }
 // Номер машины картинкой. Нет файла — цифры; у чемпионата нет набора — old, прежний вид.
-// size: s — таблицы, m — списки, l — карточки, xl — шапки окон
+// size: xs — списки у производителей, s — таблицы, m — списки, l — карточки, xl — шапки окон
 const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
   ? `<span class="door door-${size}" style="--c:${color}" ${attr}><img src="numbers/${champ}/${encodeURIComponent(n)}.webp" alt="#${esc(n)}" onerror="this.parentNode.classList.add('noimg')"><b aria-hidden="true">#${esc(n)}</b></span>`
   : old;
@@ -980,6 +980,13 @@ function viewMakers() {
   const { makers, teams } = DATA;
   const list = [...makers.values()].map(m => ({ m, ...statsOf(scopeRows(m.rows)) })).sort((a, b) => b.wins - a.wins || b.pts - a.pts);
   const topPilots = m => { const by = {}; scopeRows(m.rows).filter(r => r.race.counted).forEach(r => by[r.who] = (by[r.who] || 0) + r.pts); return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3); };
+  // последняя машина пилота у этой марки
+  const makerCar = (m, w) => { const e = scopeRows(m.rows).filter(r => r.who === w).at(-1)?.ch; return e ? door(e.num, carColor(e), 'xs', '') : ''; };
+  // команда — строкой: название и номера, выезжавшие у этой марки
+  const teamRow = (m, t) => {
+    const nums = [...new Set(scopeRows(t.rows).filter(r => r.ch.maker === m.name).map(r => r.ch.num))].sort((a, b) => a - b);
+    return `<li><span>${tlink(t.name)}</span><span class="mteam-nums">${nums.map(n => door(n, numColor(t.entries, n), 'xs', '', `data-car="${esc(n)}"`)).join('')}</span></li>`;
+  };
   const teamsOf = m => [...teams.values()].filter(t => t.makers.has(m.name) && scopeRows(t.rows).some(r => r.ch.maker === m.name));
   return `<section class="first">
     <h2>Производители · ${scopeLabel()}</h2>
@@ -990,9 +997,10 @@ function viewMakers() {
         <div class="mc-head"><span class="mc-name">${makerLogo(x.m.name)} ${esc(x.m.name)}</span></div>
         <div class="tc-stats"><span${gold(wobKey)}><b>${winOrBest(x).num}</b>${winOrBest(x).short}</span><span${gold(y => y.pts)}><b>${x.pts}</b>очки</span><span${gold(y => y.podiums)}><b>${x.podiums}</b>подиумы</span></div>
         <p class="mini-label">Лучшие пилоты</p>
-        <ol class="toplist">${topPilots(x.m).map(([w, p]) => `<li>${plink(w)}<span class="muted">${p}</span></li>`).join('') || '<li class="muted">Пока без стартов</li>'}</ol>
+        <ol class="toplist">${topPilots(x.m).map(([w, p]) => `<li>${makerCar(x.m, w)}${plink(w)}<span class="muted">${p}</span></li>`).join('') || '<li class="muted">Пока без стартов</li>'}</ol>
         <p class="mini-label">Команды</p>
-        <div class="chiprow">${teamsOf(x.m).map(t => tlink(t.name)).join(' ') || '<span class="muted">—</span>'}</div>
+        ${CHAMPS[champ].numbers && teamsOf(x.m).length ? `<ul class="mteams">${teamsOf(x.m).map(t => teamRow(x.m, t)).join('')}</ul>`
+        : `<div class="chiprow">${teamsOf(x.m).map(t => tlink(t.name)).join(' ') || '<span class="muted">—</span>'}</div>`}
       </div>`;
   }).join('')}</div>
   </section>

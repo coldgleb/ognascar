@@ -587,7 +587,7 @@ dialog#dlg { overflow-x: hidden; }
 .door b { display: none; font: italic 800 calc(var(--h) * .62)/1 "Fira Sans Extra Condensed", sans-serif; color: var(--text); }
 .door.noimg img { display: none; }
 .door.noimg b { display: block; }
-.door-m { --h: 32px; } .door-l { --h: 48px; } .door-xl { --h: 72px; }
+.door-xs { --h: 20px; } .door-m { --h: 32px; } .door-l { --h: 48px; } .door-xl { --h: 72px; }
 .door[data-car] { cursor: pointer; }
 td .door-s, .tl-sub .door-s { margin-right: 4px; }
 .tc-nums:has(.door) { gap: 8px; }
@@ -596,6 +596,13 @@ td .door-s, .tl-sub .door-s { margin-right: 4px; }
 .carnum:has(.door) { flex-direction: column; justify-content: center; gap: 4px; }
 .cm th:has(.door) { padding: 0 4px; }
 .cc:not(:has(.num)) { grid-template-columns: 1fr; }
+.toplist:has(.door) { padding-left: 0; }
+.toplist:has(.door) li { align-items: center; padding: 3px 0; }
+.toplist .door { margin-right: 10px; }
+.toplist:has(.door) .muted { margin-left: auto; }
+.mteams { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; }
+.mteams li { display: contents; }
+.mteam-nums { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tile > .door { float: right; margin-left: 12px; }
 .champ .label:has(.door) { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 @media (max-width: 600px) {
