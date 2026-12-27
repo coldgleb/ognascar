@@ -38,16 +38,18 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 500 16px/1.45
 h1, h2, .num { font-family: var(--f-h); letter-spacing: -.045em; }
 /* условные обозначения под таблицей — тех же цветов, что ячейки в ней */
 :root[data-theme="light"] .legend-row { --c-gold: #f4cf5a; --c-silver: #eceef0; --c-bronze: #dc9a6c; --c-green: #8fcf9c; --c-blue: #8dbbea; --c-on: #111111; --perfect: #5f22cc; }
-/* шапка: фото открытого чемпионата, снизу — полупрозрачная тёмная полоса во всю ширину с названием и выбором сезона */
-header { display: flex; align-items: flex-end; min-height: 270px; position: relative; overflow: hidden; background: var(--bg); border-bottom: 6px solid #a9acae; }
+/* шапка: фото открытого чемпионата, поверх — чёрная скошенная плашка с названием, справа выдвижной выбор сезона */
+header { display: flex; align-items: flex-end; min-height: 220px; position: relative; overflow: hidden; background: var(--bg); border-bottom: 6px solid #a9acae; }
 header::before { content: ""; position: absolute; inset: 0; background: no-repeat 50% 50% / cover; }
 header[data-photo="13"]::before { background-image: url(hero/13.webp); background-position: 50% 30%; }
 header[data-photo="15"]::before { background-image: url(hero/15.webp); background-position: 50% 23%; }
-.hero-in { position: relative; width: 100%; height: 100px; background: rgb(10 13 15 / .66); border-radius: 14px 14px 0 0; padding: 0 max(16px, (100% - 1408px) / 2); display: flex; align-items: center; justify-content: space-between; }
-header h1 { margin: 0; line-height: 0; transition: opacity .2s; }
-.wordmark { display: block; width: clamp(150px, 27vw, 340px); height: auto; fill: #fff; }
+.hero-in { position: relative; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; }
+.brand { position: relative; padding: 26px 34px 22px 0; }
+.brand::before { content: ""; position: absolute; inset: 0 0 0 -100vw; transform: skewX(-15.3deg); transform-origin: 100% 100%; background: linear-gradient(to left, var(--red) 0 10px, #0e0f10 10px 16px, #a9acae 16px 22px, transparent 22px), var(--carbon); }
+header h1 { position: relative; margin: 0; line-height: 0; }
+.wordmark { display: block; width: clamp(300px, 40vw, 520px); height: auto; fill: #fff; }
 .picker { display: flex; align-items: center; }
-.picker-btn { padding: 8px 12px; background: rgb(120 124 128 / .75); color: #fff; font: 700 18px/1.1 var(--f-h); letter-spacing: -.03em; }
+.picker-btn { padding: 8px 12px; background: rgb(74 78 82 / .92); color: #fff; font: 700 18px/1.1 var(--f-h); letter-spacing: -.03em; }
 .picker-btn:hover, .picking .picker-btn { background: var(--cyan); }
 /* меню — окошко, которое сужается до нуля: лента логотипов едет вправо вместе с кнопкой
    и уходит за край по одному — сначала правый, потом левый */
@@ -56,7 +58,7 @@ header h1 { margin: 0; line-height: 0; transition: opacity .2s; }
 .picking .picker-out { width: calc(var(--lead) + 2 * var(--logo) + var(--gap) + 4px); }
 .champs { width: max-content; visibility: hidden; transition: visibility .6s; }
 .picking .champs { visibility: visible; }
-@media (prefers-reduced-motion: reduce) { header h1, .picker-out, .champs { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .brand, .picker-out, .champs { transition: none !important; } }
 .toolbar { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
 button { font: inherit; color: var(--text); background: var(--surface-2); border: 0; padding: 6px 12px; cursor: pointer; }
 button:hover { background: var(--border); }
@@ -736,16 +738,19 @@ footer { color: #fff; text-shadow: 0 1px 2px #000; }
 @media (max-width: 860px) {
   .tiles:has(> .tile > .door) > .leader { grid-column: 1 / -1; }
   header { min-height: 200px; }
-  .hero-in { height: 76px; }
+  .brand { padding: 14px 26px 14px 0; }
+  .wordmark { width: min(270px, 56vw); }
   .picker { --logo: 104px; }
   header .toolbar { position: absolute; top: 10px; right: 16px; }
 }
-@media (max-width: 600px) {
+@media (max-width: 700px) {
   /* название вне потока: гаснет, когда меню выезжает, и появляется, когда кнопка уже уехала */
-  .brand { position: absolute; pointer-events: none; }
+  .hero-in { min-height: 60px; }
+  .brand { position: absolute; left: 16px; bottom: 0; pointer-events: none; transition: opacity .2s .4s, visibility 0s .4s; }
   .picker { margin-left: auto; }
-  header h1 { transition: opacity .2s .4s, visibility 0s .4s; }
-  .picking h1 { opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
+  .picking .brand { opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
+}
+@media (max-width: 600px) {
   .picker-btn { padding: 6px 9px; font-size: 15px; }
   .picker { --logo: 84px; --lead: 12px; --gap: 10px; }
 }
