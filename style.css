@@ -45,9 +45,8 @@ header::after { background: linear-gradient(to top, #111110, rgb(17 17 16 / .8) 
 header[data-photo="13"]::before { background-image: url(hero/13.webp); background-position: 50% 30%; }
 header[data-photo="15"]::before { background-image: url(hero/15.webp); background-position: 50% 23%; }
 .hero-in { position: relative; z-index: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 24px 16px; display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; }
-header h1 { margin: 0; font-size: clamp(40px, 7vw, 64px); line-height: .95; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
+header h1 { margin: 0 0 -.03em; font-size: clamp(40px, 7vw, 64px); line-height: .95; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; }
 header h1 span { color: var(--accent); }
-header p { margin: 8px 0 0; color: var(--text-2); }
 .checker { height: 10px; background: repeating-conic-gradient(var(--text) 0 25%, transparent 0 50%) 0 0 / 10px 10px; opacity: .85; }
 .toolbar { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
 button { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
@@ -469,7 +468,6 @@ section[id^="s-"] { scroll-margin-top: calc(var(--bars-h, 100px) + 12px); }
 @media (hover: none) { .finder-hint { display: none; } }
 
 /* шапка: строка актуальности данных, кнопка обновления */
-.updated { margin: 2px 0 0 !important; font-size: 13px; color: var(--muted) !important; }
 #reload .ri { display: inline-block; }
 #reload.loading .ri { animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -483,19 +481,16 @@ section[id^="s-"] { scroll-margin-top: calc(var(--bars-h, 100px) + 12px); }
 .skel-h { width: 220px; height: 26px; margin: 40px 0 16px; }
 .skel-rows { padding: 12px; display: grid; gap: 10px; }
 .skel-rows i { height: 22px; }
-.skel-line { display: inline-block; width: 260px; max-width: 70vw; height: 14px; border-radius: 6px; background: var(--surface-2); vertical-align: middle; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skel i { animation: none; } }
 
 /* телефон: компактная шапка — первым экраном сразу лидер и зачёт */
 @media (max-width: 600px) {
   header { min-height: 0; }
-  .hero-in { padding: 16px; gap: 10px; }
+  .hero-in { padding: 16px; gap: 10px; align-items: center; }
   header::after { background: linear-gradient(to top, #111110, rgb(17 17 16 / .55)); }
   header h1 { font-size: 30px; }
   header h1 br { display: none; }
-  header p { font-size: 12px; margin-top: 4px; }
-  .updated { font-size: 11px; }
   .toolbar { gap: 6px; flex-wrap: nowrap; }
   #reload .rl { display: none; }
   #reload { width: 34px; height: 32px; padding: 0; }
