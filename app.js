@@ -120,17 +120,6 @@ const dateKey = d => { const [dd, mm, yy] = String(d).split(/[./]/).map(Number);
 const normDate = d => { const m = DATE_Y.exec(d); return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}/${m[3].length === 2 ? '20' + m[3] : m[3]}` : d; };
 const isToday = d => { const [dd, mm, yy] = String(d).split(/[./]/).map(Number), t = new Date(); return dd === t.getDate() && mm === t.getMonth() + 1 && (!yy || yy === t.getFullYear()); };
 const dm = d => String(d).replace(DATE_Y, '$1/$2'); // на экране — без года
-// «26 декабря 2026». Если в таблице года нет — ближайший прошедший такой день (или наступающий в течение месяца)
-const dateLong = d => {
-  const [dd, mm, yy] = String(d).split(/[./]/).map(Number), now = new Date();
-  if (!dd || !mm) return String(d);
-  let y = yy ? (yy < 100 ? 2000 + yy : yy) : now.getFullYear();
-  if (!yy) {
-    const limit = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 31);
-    if (new Date(y + 1, mm - 1, dd) <= limit) y++; else if (new Date(y, mm - 1, dd) > limit) y--;
-  }
-  return `${new Date(y, mm - 1, dd).toLocaleDateString('ru', { day: 'numeric', month: 'long' })} ${y}`;
-};
 
 // ---------- расчёт ----------
 // Время записано цифрами: последние 2 — сотые, перед ними 2 — секунды, остальное — минуты (123456 → 12:34.56)
@@ -1379,14 +1368,6 @@ function renderHead() {
   document.getElementById('hero').dataset.photo = champ;
   document.querySelectorAll('#champs [data-champ]').forEach(b => b.setAttribute('aria-pressed', b.dataset.champ === champ));
   reloadBtn.disabled = !!pending[champ]; reloadBtn.classList.toggle('loading', !!pending[champ]);
-  const sub = document.getElementById('subtitle'), upd = document.getElementById('updated');
-  if (!DATA) { sub.innerHTML = '<span class="skel-line"></span>'; upd.textContent = ''; return; }
-  const { seasons, all } = DATA;
-  sub.textContent =
-    `${seasons.length} ${plural(seasons.length, 'сезон', 'сезона', 'сезонов')} · ${all.counted.length} ${plural(all.counted.length, 'зачётная гонка', 'зачётные гонки', 'зачётных гонок')} · ${all.standings.length} ${plural(all.standings.length, 'пилот', 'пилота', 'пилотов')} · ${DATA.teams.size} ${plural(DATA.teams.size, 'команда', 'команды', 'команд')}`;
-  // дата последнего сезона из таблицы, а не время открытия страницы
-  const time = DATA.loadedAt.toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
-  upd.textContent = `Обновлено в ${time}${DATA.lastDate ? ` · последний сезон — ${dateLong(DATA.lastDate)}` : ''}`;
 }
 function selectChamp(c) {
   champ = c; DATA = cache[c]; cur = tab = null; picked = new Map(); backStack = [];
@@ -1410,7 +1391,7 @@ async function load() {
   try {
     const { sheet: id, gids } = CHAMPS[c], keys = Object.keys(gids);
     const sheets = Object.fromEntries((await Promise.all(keys.map(k => sheet(id, gids[k])))).map((s, i) => [keys[i], s]));
-    cache[c] = Object.assign(build(parse(sheets, CHAMPS[c])), { loadedAt: new Date() });
+    cache[c] = build(parse(sheets, CHAMPS[c]));
   } catch (e) { console.error(e); error = e; }
   delete pending[c];
   if (c !== champ) return; // пока грузилось, открыли другой чемпионат
