@@ -158,7 +158,7 @@ function sheetRows(rows, spec, sheet) {
   for (const [key, re] of Object.entries(spec)) {
     const field = key.replace(/\?$/, ''), i = head.findIndex(h => re.test(h));
     if (i < 0 && !key.endsWith('?')) {
-      const p = re.source.replace(/^\^/, '').split('|')[0];
+      const p = re.source.replace(/^\^/, '').split('|')[0].replace(/\$$/, '');
       throw new Error(`в листе «${sheet}» нет колонки «${p[0].toUpperCase() + p.slice(1)}…»`);
     }
     idx[field] = i;
@@ -179,7 +179,7 @@ function parse({ results, points, charters, teams, drivers, stages, penalties, t
 
   const placePts = {}; let winBonus = 0, leadBonus = 1, mostBonus = 2;
   for (const { place, pts } of sheetRows(points, { place: /^место/, pts: /^очки/ }, 'Очковая система')) {
-    const n = Number(pts) || 0, key = place.toLowerCase();
+    const n = Number(pts.replace(',', '.')) || 0, key = place.toLowerCase();
     if (/^\d+$/.test(key)) placePts[+key] = n;
     else if (key.startsWith('побед')) winBonus = n;
     else if (key.startsWith('наиб')) mostBonus = n;
@@ -235,14 +235,16 @@ function parse({ results, points, charters, teams, drivers, stages, penalties, t
   const unmatched = new Set();
   for (const s of list) {
     s.rows.sort((a, b) => a.pos - b.pos);
+    // Штраф: виновник опускается на n мест (не ниже последнего), обойдённые им поднимаются на одно; пропуски в протоколе остаются
+    const lastPos = s.rows.at(-1).pos;
     for (const p of s.penalties) {
-      const i = s.rows.findIndex(r => r.who === p.who);
-      if (i < 0) continue;
-      const [row] = s.rows.splice(i, 1);
-      Object.assign(row, { origPos: row.pos, penalty: p.n, penaltyNote: p.note });
-      s.rows.splice(Math.min(i + p.n, s.rows.length), 0, row);
+      const row = s.rows.find(r => r.who === p.who);
+      if (!row) continue;
+      const from = row.pos, to = Math.min(from + p.n, lastPos);
+      for (const r of s.rows) if (r.pos > from && r.pos <= to) r.pos--;
+      Object.assign(row, { pos: to, origPos: row.srcPos, penalty: p.n, penaltyNote: p.note });
+      s.rows.sort((a, b) => a.pos - b.pos);
     }
-    if (s.penalties.length) s.rows.forEach((r, i) => r.pos = i + 1);
     // «Лидирование» — круги: лидировал хотя бы круг → +leadBonus, больше всех кругов в гонке → +mostBonus (при равенстве — всем)
     // если все лидировавшие прошли поровну кругов (и лидеров больше одного) — «больше всех» нет ни у кого
     const leaders = s.rows.filter(r => r.laps > 0);
@@ -259,7 +261,7 @@ function parse({ results, points, charters, teams, drivers, stages, penalties, t
       r.bonus = r.most ? mostBonus : r.lead ? leadBonus : 0;
       r.fastest = r.lap != null && r.lap === s.fastestLap;
       r.perfect = r.pos === 1 && r.most; // идеальная гонка: победа + наибольший бонус за лидирование
-      r.pts = s.counted ? (placePts[r.pos] || 0) + (r.pos === 1 ? winBonus : 0) + r.bonus : 0; // вне зачёта — без очков
+      r.pts = s.counted ? round((placePts[r.pos] || 0) + (r.pos === 1 ? winBonus : 0) + r.bonus) : 0; // вне зачёта — без очков
       r.race = s;
       r.ch = entries.find(e => e.driver === r.who && e.on[s.date]) || null;
       if (!r.ch) unmatched.add(`${r.who} ${s.date}`);
@@ -271,11 +273,13 @@ function parse({ results, points, charters, teams, drivers, stages, penalties, t
   return { list, entries, teamInfo, tracks, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
 }
 
+// Очки бывают дробными: убирает хвосты вида 0.30000000000000004
+const round = n => Math.round(n * 100) / 100;
 function statsOf(rows) {
   rows = rows.filter(r => r.race.counted);
   const best = rows.reduce((b, r) => !b || r.pos < b.pos ? r : b, null);
   return {
-    starts: rows.length, pts: rows.reduce((a, r) => a + r.pts, 0),
+    starts: rows.length, pts: round(rows.reduce((a, r) => a + r.pts, 0)),
     wins: rows.filter(r => r.pos === 1).length, podiums: rows.filter(r => r.pos <= 3).length,
     dnf: rows.filter(r => r.dnf).length,
     led: rows.filter(r => r.lead).length, most: rows.filter(r => r.most).length, perfect: rows.filter(r => r.perfect).length,
@@ -324,8 +328,9 @@ function build(P) {
   const titles = {}, rank = {};
   for (const s of seasons) {
     s.live = isToday(s.date) || !s.list.length; // сегодняшний или ещё не начатый сезон — не доигран
-    s.champ = s.standings[0];
-    s.champs = s.standings.filter(d => d.rank === 1).map(d => d.who);
+    // без зачётных гонок у всех поровну — 0 очков, чемпиона нет
+    s.champs = s.counted.length ? s.standings.filter(d => d.rank === 1).map(d => d.who) : [];
+    s.champ = s.champs.length ? s.standings[0] : undefined;
     if (!s.live) for (const w of s.champs) titles[w] = (titles[w] || 0) + 1;
     rank[s.date] = Object.fromEntries(s.standings.map(d => [d.who, d]));
   }
@@ -761,7 +766,7 @@ function viewSeasons() {
         <span class="top"><span>Сезон ${s.n} · ${esc(dm(s.date))}</span><span>${s.counted.length} ${plural(s.counted.length, 'гонка', 'гонки', 'гонок')}</span></span>
         <span class="label">${s.live ? 'Лидирует (сезон идёт)' : '🏆 Чемпион'}${s.champs.length === 1 ? champDoor(s.champs[0], s.date, 'm') : ''}</span>
         <span class="num">${s.champs.map(w => esc(nm(w))).join(', ') || '—'}</span>
-        <span class="hint">${s.champ ? `${s.champ.pts} очк.` : ''}${r ? ` · +${s.champ.pts - r.pts} к ${esc(nm(r.who))}` : ''}</span>
+        <span class="hint">${s.champ ? `${s.champ.pts} очк.` : ''}${r ? ` · +${round(s.champ.pts - r.pts)} к ${esc(nm(r.who))}` : ''}</span>
       </button>`;
   }).join('')}</div>
   </section>` : ''}
@@ -769,7 +774,7 @@ function viewSeasons() {
   <section class="${isAll ? '' : 'first'}">
   <div class="tiles">
     ${isAll ? tile('Больше всех титулов', esc(nm(titleLeader?.[0] ?? '—')), titleLeader ? `${titleLeader[1]} ${plural(titleLeader[1], 'титул', 'титула', 'титулов')}` : 'появится после первого завершённого сезона', true)
-      : tile(season.live ? 'Лидер сезона' : 'Чемпион сезона', season.champs.map(w => esc(nm(w))).join(', '), `${leader.pts} очк.${second ? ` · +${leader.pts - second.pts} к ${esc(nm(second.who))}` : ''}`, true, season.champs.length === 1 ? champDoor(season.champs[0], season.date) : '')}
+      : tile(season.live ? 'Лидер сезона' : 'Чемпион сезона', season.champs.map(w => esc(nm(w))).join(', ') || '—', !season.champ ? 'зачётных гонок не было' : `${leader.pts} очк.${second ? ` · +${round(leader.pts - second.pts)} к ${esc(nm(second.who))}` : ''}`, true, season.champs.length === 1 ? champDoor(season.champs[0], season.date) : '')}
     ${wins.n > 1 ? `<div class="card tile"><div class="label">Больше всех побед</div>${names(wins)}<div class="hint">${wins.n} ${plural(wins.n, 'победа', 'победы', 'побед')}${wins.who.length > 1 ? ' у каждого' : ''}</div></div>` : ''}
     ${most.n > 1 ? `<div class="card tile"><div class="label">Король лидирования</div>${names(most)}<div class="hint">наиб. лидирование в ${most.n} ${plural(most.n, 'гонке', 'гонках', 'гонках')}</div></div>` : ''}
     ${tile('Разных победителей', new Set(counted.map(s => s.rows[0]?.who)).size, `за ${counted.length} ${plural(counted.length, 'гонку', 'гонки', 'гонок')}`)}
@@ -788,7 +793,7 @@ function viewSeasons() {
         ${isAll ? `<td class="r" data-v="${titles[d.who] || 0}">${titles[d.who] ? '🏆'.repeat(Math.min(titles[d.who], 3)) + (titles[d.who] > 3 ? '×' + titles[d.who] : '') : '<span class="muted">—</span>'}</td>` : ''}
         <td class="r pts">${d.pts}</td>
         <td class="barcell"><div class="bar" style="width:${d.pts / maxPts * 100}%"></div></td>
-        <td class="r muted" data-v="${leader.pts - d.pts}">${d.rank === 1 ? '—' : '−' + (leader.pts - d.pts)}</td>
+        <td class="r muted" data-v="${round(leader.pts - d.pts)}">${d.rank === 1 ? '—' : '−' + round(leader.pts - d.pts)}</td>
         <td class="r">${d.starts}</td><td class="r">${zero(d.wins)}</td>
         <td class="r">${zero(d.podiums)}</td>
         <td class="r" data-v="${d.avg ?? ''}">${d.avg == null ? '—' : d.avg.toFixed(1)}</td>
@@ -860,13 +865,13 @@ after.seasons = () => {
 function records() {
   const st = V.standings;
   const done = (seasonOf() ? [seasonOf()] : DATA.seasons).filter(s => !s.live);
-  const countBy = f => { const m = {}; done.forEach(s => s.standings.filter(f).forEach(d => m[d.who] = (m[d.who] || 0) + 1)); return Object.entries(m); };
+  const countBy = f => { const m = {}; done.forEach(s => s.standings.filter(d => f(d, s)).forEach(d => m[d.who] = (m[d.who] || 0) + 1)); return Object.entries(m); };
   const stat = k => st.map(d => [d.who, d[k]]);
   const firstWin = st.map(d => [d.who, V.counted.flatMap(s => s.rows.filter(r => r.who === d.who)).findIndex(r => r.pos === 1) + 1]).filter(([, n]) => n > 0);
   const top3 = st.map(d => [d.who, V.list.flatMap(s => s.rows).filter(r => r.who === d.who && r.pos <= 3).length]);
   const makers = [...DATA.makers.values()].map(m => [m.name, statsOf(scopeRows(m.rows)).wins]);
   return [
-    { title: 'Титулы', icon: '🏆', rows: countBy(d => d.rank === 1), all: true },
+    { title: 'Титулы', icon: '🏆', rows: countBy((d, s) => s.champs.includes(d.who)), all: true },
     { title: 'Вице-чемпион', icon: '🥈', rows: countBy(d => d.rank === 2), all: true },
     { title: 'Победы', icon: '🏁', rows: stat('wins') },
     { title: 'Топ-3', icon: '🥉', rows: top3 },
@@ -1023,7 +1028,7 @@ const makerColor = m => `var(${MAKER_VAR[m] || '--line-off'})`;
 function viewMakers() {
   const { makers, teams } = DATA;
   const list = [...makers.values()].map(m => ({ m, ...statsOf(scopeRows(m.rows)) })).sort((a, b) => b.wins - a.wins || b.pts - a.pts);
-  const topPilots = m => { const by = {}; scopeRows(m.rows).filter(r => r.race.counted).forEach(r => by[r.who] = (by[r.who] || 0) + r.pts); return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3); };
+  const topPilots = m => { const by = {}; scopeRows(m.rows).filter(r => r.race.counted).forEach(r => by[r.who] = round((by[r.who] || 0) + r.pts)); return Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3); };
   // последняя машина пилота у этой марки
   const makerCar = (m, w) => { const e = scopeRows(m.rows).filter(r => r.who === w).at(-1)?.ch; return e ? door(e.num, carColor(e), 'xs', '') : ''; };
   // команда — строкой: название и номера, выезжавшие у этой марки

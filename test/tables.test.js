@@ -68,6 +68,7 @@ describe('нет обязательной колонки', () => {
   ]) test(`«${sheet}» без «${header}»: ошибка называет лист и колонку`, () => {
     assert.throws(() => season({ [key]: renamed(BOOK[key], header, 'Другое') }), e => {
       assert.ok(e.message.includes(`в листе «${sheet}» нет колонки «${column}`), e.message);
+      assert.doesNotMatch(e.message, /[\^$|]/); // без знаков регулярного выражения
       return true;
     });
   });
