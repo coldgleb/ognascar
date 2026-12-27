@@ -336,10 +336,13 @@ td.c, th.c { text-align: center; }
 h2 + .season-group { margin-top: 20px; }
 .tc-stats span.gold b { color: var(--gold); }
 
-/* фулл-тайм (чартер) */
-.ftb { display: inline-block; font: 700 9px/1 Inter, sans-serif; font-style: normal; letter-spacing: .04em; padding: 3px 4px; border-radius: 4px; background: var(--text); color: var(--bg); vertical-align: middle; }
-.cc .ftb { position: absolute; top: 4px; right: 4px; }
-.tl-sub .ftb { margin-right: 4px; }
+/* фулл-тайм (чартер): метка справа снизу от номера и в углу ячейки сезона */
+.ftb { display: inline-block; flex: none; font: 700 9px/1 Inter, sans-serif; letter-spacing: .04em; padding: 3px 4px; border-radius: 4px; background: var(--text); color: var(--bg); }
+.carnum { gap: 2px; }
+.carnum .ftb { align-self: flex-end; }
+.tl-item { position: relative; }
+.cc .ftb, .tl-item .ftb { position: absolute; right: 6px; bottom: 6px; }
+.cc:has(.ftb) .res, .tl-item:has(.ftb) .tl-sub { padding-right: 26px; }
 .mult { font-style: normal; font-size: .6em; font-weight: 600; opacity: .75; text-transform: none; letter-spacing: 0; }
 
 /* справка */
@@ -592,8 +595,8 @@ dialog#dlg { overflow-x: hidden; }
 td .door-s, .tl-sub .door-s { margin-right: 4px; }
 .tc-nums:has(.door) { gap: 8px; }
 .pgrid:has(.door) .pc { grid-template-columns: 92px 1fr auto; min-height: 68px; }
-.carcard:has(.door) { grid-template-columns: 84px 1fr; }
-.carnum:has(.door) { flex-direction: column; justify-content: center; gap: 4px; }
+.carcard:has(.door) { grid-template-columns: 98px 1fr; }
+.carnum { justify-content: flex-start; }
 .cm th:has(.door) { padding: 0 4px; }
 .cc:not(:has(.num)) { grid-template-columns: 1fr; }
 .toplist:has(.door) { padding-left: 0; }

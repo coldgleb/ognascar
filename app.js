@@ -349,7 +349,9 @@ const chOf = (who, date) => DATA.entries.find(e => e.driver === who && e.on[date
 const champDoor = (who, date, size = 'l') => { const e = chOf(who, date); return e ? door(e.num, carColor(e), size, '') : ''; };
 const lastCar = who => chOf(who, DATA.lastDate) || [...DATA.entries].reverse().find(e => e.driver === who && Object.values(e.on).some(Boolean)) || null;
 const penText = p => `${nm(p.who)} −${p.n} ${plural(p.n, 'позиция', 'позиции', 'позиций')}${p.victim ? ` в пользу ${nm(p.victim)}` : ''}${p.note ? ` — ${p.note}` : ''}`;
+// Фулл-тайм (на машину выдан чартер): метка FT справа снизу
 const ftBadge = e => e?.full ? '<i class="ftb" title="Фулл-тайм: чартер выдан">FT</i>' : '';
+const FT_LEGEND = '<span><i class="ftb">FT</i> фулл-тайм — на машину выдан чартер</span>';
 const posCls = p => p === 1 ? 'c1' : p === 2 ? 'c2' : p === 3 ? 'c3' : p <= 5 ? 'c45' : 'c6';
 const medal = rank => rank <= 3 ? ` p${rank}` : '';
 const seasonOf = () => DATA.seasons.find(s => s.key === cur) || null;
@@ -368,7 +370,7 @@ const statTiles = (st, extra = '') => `<div class="tiles">${extra}
 </div>`;
 // Таймлайн: ряд карточек сезонов
 const timeline = items => `<div class="tl-row">${items.map(i => `<div class="tl-item${i.sel ? ' sel' : ''}${i.empty ? ' empty' : ''}"${i.at && i.at !== NEXT ? ` data-at="${esc(i.at)}" data-go-season="${esc(i.at)}"${tipAttr([i.at === cur ? 'Выбранный сезон' : 'Показать этот сезон'])}` : ''} style="--c:${i.color || 'var(--line-off)'}">
-  <span class="tl-top">${i.top}</span><span class="tl-main">${i.main}</span><span class="tl-sub">${i.sub || '&nbsp;'}</span></div>`).join('')}</div>`;
+  <span class="tl-top">${i.top}</span><span class="tl-main">${i.main}</span><span class="tl-sub">${i.sub || '&nbsp;'}</span>${ftBadge(i)}</div>`).join('')}</div>`;
 
 let champ = null, DATA, V, cur = null, tab = null, charts = [], dcharts = [], picked = new Map(), hideEmpty = true, pilotsMode = 'cards';
 
@@ -958,7 +960,8 @@ function openTeam(name) {
     <h3>Машины</h3>
     <div class="cars">${nums.map(n => {
     const s = statsOf(scopeRows(t.rows.filter(r => r.ch.num === n)));
-    return `<div class="carcard" style="--c:${numColor(t.entries, n)}"><a href="#" class="carnum" data-car="${esc(n)}">${door(n, numColor(t.entries, n), 'l', '#' + esc(n))}${ftBadge(t.entries.find(x => x.num === n && x.full))}</a>
+    const ft = t.entries.find(x => x.num === n && x.full);
+    return `<div class="carcard" style="--c:${numColor(t.entries, n)}"><a href="#" class="carnum" data-car="${esc(n)}">${door(n, numColor(t.entries, n), 'l', `<span>#${esc(n)}</span>`)}${ftBadge(ft)}</a>
         <div class="mini-tl">${cols.map(c => {
       const e = t.entries.find(x => x.num === n && x.on[c]); const d = e?.driver && rank[c]?.[e.driver];
       return `<span class="mt${c === cur ? ' sel' : ''}${e?.driver ? '' : ' empty'}"${c !== NEXT ? ` data-at="${esc(c)}"` : ''}${e?.driver ? ` data-pilot="${esc(e.driver)}"` : ''} ${tipAttr([c === NEXT ? 'След. сезон' : `Сезон ${seasons.find(x => x.date === c)?.n ?? ''} · ${c}`, e?.driver ? nm(e.driver) : 'свободен', d && `P${d.rank} · ${d.pts} очк.`])}><small>${c === NEXT ? 'след.' : 'С' + (seasons.find(x => x.date === c)?.n ?? '')}</small> ${e?.driver ? esc(nm(e.driver)) : '—'}</span>`;
@@ -1077,18 +1080,18 @@ function viewCharters() {
   }
   return `<section class="first">
     <h2>Чартеры</h2>
-    <div class="head-row"><label class="check"><input type="checkbox" id="hide-empty" ${hideEmpty ? 'checked' : ''}> Скрыть номера без пилотов</label><span class="legend-row" style="margin:0 0 12px"><span><i class="ftb" title="Фулл-тайм: чартер выдан">FT</i> фулл-тайм — на машину выдан чартер</span></span></div>
+    <div class="head-row"><label class="check"><input type="checkbox" id="hide-empty" ${hideEmpty ? 'checked' : ''}> Скрыть номера без пилотов</label><span class="legend-row" style="margin:0 0 12px">${FT_LEGEND}</span></div>
     <div class="card scroll"><table class="cm">
       <thead><tr><th>№</th>${cols.map(c => `<th>${c === NEXT ? 'След. сезон<small>план</small>' : `${esc(dm(c))}<small>сезон ${(seasons.find(s => s.date === c)?.n) ?? '—'}</small>`}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(({ n, es }) => `<tr><th scope="row">${door(n, numColor(es, n), 's', '№' + esc(n), `data-car="${esc(n)}"`)}</th>${cols.map(c => {
     const e = es.find(x => x.on[c] && x.driver) || es.find(x => x.on[c]);
     const any = e || es[0];
-    if (!e?.driver) return `<td${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc empty" style="--c:${carColor(any)}" data-car="${esc(n)}">${cellNum(n)}${ftBadge(e)}<span class="abbr">${esc(teamStyle(any.team).short)}</span><span class="res">свободен</span></div></td>`;
+    if (!e?.driver) return `<td${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc empty" style="--c:${carColor(any)}" data-car="${esc(n)}">${cellNum(n)}<span class="abbr">${esc(teamStyle(any.team).short)}</span><span class="res">свободен</span>${ftBadge(e)}</div></td>`;
     const d = rank[c]?.[e.driver];
     return `<td${c !== NEXT ? ` data-at="${esc(c)}"` : ''}><div class="cc" style="--c:${carColor(e)}" data-car="${esc(n)}" ${tipAttr([`#${e.num} · ${e.team}`, e.maker, e.full ? 'Фулл-тайм — чартер выдан' : 'Без чартера', nm(e.driver), d && `P${d.rank} · ${d.pts} очк.`])}>
-          ${cellNum(e.num)}${ftBadge(e)}<span class="abbr">${esc(teamStyle(e.team).short)}</span>
+          ${cellNum(e.num)}<span class="abbr">${esc(teamStyle(e.team).short)}</span>
           <span class="drvname">${plink(e.driver)}</span>
-          <span class="res">${d ? `P${d.rank} · ${d.pts}` : c === NEXT ? 'заявлен' : '&nbsp;'}${champs[c]?.includes(e.driver) ? ' 🏆' : ''}</span>
+          <span class="res">${d ? `P${d.rank} · ${d.pts}` : c === NEXT ? 'заявлен' : '&nbsp;'}${champs[c]?.includes(e.driver) ? ' 🏆' : ''}</span>${ftBadge(e)}
         </div></td>`;
   }).join('')}</tr>`).join('')}</tbody>
     </table></div>
@@ -1117,7 +1120,7 @@ function openCar(num) {
       at: c, color: e ? carColor(e) : '', sel: c === cur, empty: !e?.driver,
       top: c === NEXT ? 'След. сезон' : `Сезон ${seasons.find(s => s.date === c)?.n ?? ''} · ${esc(dm(c))}`,
       main: e?.driver ? plink(e.driver) : '<span class="muted">свободен</span>',
-      sub: e ? `${ftBadge(e)}${esc(teamStyle(e.team).short)}${d ? ` · P${d.rank} · ${d.pts}` : ''}${champs[c]?.includes(e.driver) ? ' 🏆' : ''}` : ''
+      full: e?.full, sub: e ? `${esc(teamStyle(e.team).short)}${d ? ` · P${d.rank} · ${d.pts}` : ''}${champs[c]?.includes(e.driver) ? ' 🏆' : ''}` : ''
     };
   }))}
     <h3>Гонки</h3>
@@ -1242,7 +1245,7 @@ function openHelp() {
       <span><i class="mk perfect static">✦</i> идеальная гонка</span>
       <span><i class="mk dnf static">✕</i> сход</span>
       <span><i class="mk pen static">−1</i> штраф в позициях</span>
-      <span><i class="ftb">FT</i> фулл-тайм — на машину выдан чартер</span>
+      ${FT_LEGEND}
       <span>🏆 чемпион сезона</span>
     </div>`)}
   `);
