@@ -1,5 +1,5 @@
-// ponytail: gid'ы листов захардкожены — если лист пересоздать, поменять тут (книга 13 — копия книги 15, gid'ы общие; «Команды» добавлены в каждую отдельно)
-const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 714264185, stages: 194630197, penalties: 807303105 };
+// ponytail: gid'ы листов захардкожены — если лист пересоздать, поменять тут (книга 13 — копия книги 15, gid'ы общие, у «Трасс» тоже; «Команды» добавлены в каждую отдельно)
+const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 714264185, stages: 194630197, penalties: 807303105, tracks: 1227202601 };
 // Чемпионаты: у каждого своя книга, статистика не смешивается.
 // numbers — есть рисованные номера: numbers/<чемпионат>/<номер>.webp
 // yearDates — даты в книге с годом (ДД/ММ/ГГГГ): колонки чартеров без года — остатки старой книги, не сезоны
@@ -8,6 +8,16 @@ const CHAMPS = {
   15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: { ...GIDS, teams: 1973256295 } },
 };
 const DEFAULT_CHAMP = '13', LEGACY_CHAMP = '15'; // ссылки без «c» сделаны, когда был только NASCAR 15
+// Тип и длина круга (мили) — по «Названию трассы» из листа «Трассы»; новая трасса без записи здесь покажется без типа
+const TRACK_TYPES = { ss: ['Суперспидвей', 'Суперспидвеи'], big: ['Большой овал', 'Большие овалы'], mid: ['Средний овал', 'Средние овалы'], short: ['Короткий овал', 'Короткие овалы'], road: ['Дорожная', 'Дорожные'] };
+const TRACK_INFO = {
+  'Daytona': ['ss', 2.5], 'Talladega': ['ss', 2.66],
+  'Pocono': ['big', 2.5], 'Indianapolis': ['big', 2.5], 'Michigan': ['big', 2], 'Auto Club': ['big', 2],
+  'Charlotte': ['mid', 1.5], 'Texas': ['mid', 1.5], 'Kansas': ['mid', 1.5], 'Atlanta': ['mid', 1.54], 'Las Vegas': ['mid', 1.5],
+  'Chicagoland': ['mid', 1.5], 'Homestead-Miami': ['mid', 1.5], 'Kentucky': ['mid', 1.5], 'Darlington': ['mid', 1.366],
+  'Phoenix': ['short', 1], 'Dover': ['short', 1], 'New Hampshire': ['short', 1.058], 'Richmond': ['short', 0.75], 'Bristol': ['short', 0.533], 'Martinsville': ['short', 0.526],
+  'Sonoma': ['road', 1.99], 'Watkins Glen': ['road', 2.45],
+};
 const SLOTS = 8;
 const NEXT = 'next';
 // Запасные короткие имена и цвета — когда в листе «Команды» они не заполнены
@@ -151,7 +161,7 @@ function sheetRows(rows, spec, sheet) {
   return Object.assign(list, { head, last: Math.max(...Object.values(idx)) });
 }
 
-function parse({ results, points, charters, teams, drivers, stages, penalties }, { yearDates } = {}) {
+function parse({ results, points, charters, teams, drivers, stages, penalties, tracks: trackRows }, { yearDates } = {}) {
   const ids = {}, names = {};
   for (const { id, disp } of sheetRows(drivers, { id: /^имя/, disp: /^отображ/ }, 'Гонщики')) {
     if (!id) continue;
@@ -172,8 +182,8 @@ function parse({ results, points, charters, teams, drivers, stages, penalties },
 
   const RACE = { id: /^скв/, date: /^дата/, no: /^номер/, track: /^этап/, counted: /^зач/ };
   const races = new Map();
-  const mk = r => ({ id: r.id, date: normDate(r.date), no: +r.no || 0, track: r.track, counted: isTrue(r.counted), note: '', penalties: [], rows: [] });
-  for (const r of sheetRows(stages, { ...RACE, 'note?': /^примеч/ }, 'Этапы')) if (r.track) races.set(r.id, { ...mk(r), note: r.note });
+  const mk = r => ({ id: r.id, date: normDate(r.date), no: +r.no || 0, track: r.track, counted: isTrue(r.counted), place: r.place || '', note: '', penalties: [], rows: [] });
+  for (const r of sheetRows(stages, { ...RACE, 'note?': /^примеч/, 'place?': /^трасса/ }, 'Этапы')) if (r.track) races.set(r.id, { ...mk(r), note: r.note });
   for (const r of sheetRows(results, { ...RACE, pos: /^место/, 'dnf?': /^dnf/, who: /^гонщ/, laps: /^лидир/, 'time?': /^общее время|^время/, 'lap?': /^лучш/ }, 'Результаты')) {
     const who = resolve(r.who);
     if (!who || !r.pos) continue;
@@ -186,6 +196,10 @@ function parse({ results, points, charters, teams, drivers, stages, penalties },
     const race = races.get(r.id), n = Number(r.n) || 0;
     if (race && r.who && n) race.penalties.push({ who: resolve(r.who), victim: resolve(r.victim), n, note: r.note });
   }
+
+  const tracks = new Map();
+  for (const t of sheetRows(trackRows, { no: /^номер/, name: /^название/, 'logo?': /^картинка лого/, 'map?': /^картинка трассы/ }, 'Трассы'))
+    if (t.name) { const [type = '', miles = null] = TRACK_INFO[t.name] || []; tracks.set(t.name, { name: t.name, no: +t.no || 0, logo: t.logo, map: t.map, type, miles }); }
 
   const teamInfo = new Map();
   for (const t of sheetRows(teams, { maker: /^производ|^постав/, team: /^команд/, 'short?': /^сокращ/, 'color?': /^цвет/, 'logo?': /^логотип/ }, 'Команды'))
@@ -243,7 +257,7 @@ function parse({ results, points, charters, teams, drivers, stages, penalties },
   if (unmatched.size) console.warn('Без чартера:', [...unmatched]);
   const timed = new Set(list.filter(s => s.rows.some(r => r.time != null || r.gap != null)).map(s => s.date));
   for (const s of list) s.lapsKnown = timed.has(s.date);
-  return { list, entries, teamInfo, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
+  return { list, entries, teamInfo, tracks, charterDates, hasNext, names, winBonus, placePts, leadBonus, mostBonus };
 }
 
 function statsOf(rows) {
@@ -324,6 +338,13 @@ function build(P) {
     rankAll(sums, x => x.team);
     teamRank[s.date] = Object.fromEntries(sums.map(x => [x.team, x]));
   }
+  // Гонки и рекорд трассы — всегда за всё время, вместе с внезачётными
+  for (const t of P.tracks.values()) {
+    t.races = list.filter(s => s.place === t.name);
+    t.record = t.races.filter(s => s.fastestLap != null).reduce((a, s) => !a || s.fastestLap < a.fastestLap ? s : a, null);
+  }
+  const noTrack = list.filter(s => !P.tracks.has(s.place));
+  if (noTrack.length) console.warn('В листе «Этапы» не выбрана трасса:', noTrack.map(s => `${s.id} ${s.track}`));
   const pilots = new Map(all.standings.map(d => [d.who, d]));
   const lastDate = seasons.at(-1)?.date;
   return { ...P, seasons, titles, rank, all, rows, teams, makers, teamRank, pilots, lastDate };
@@ -478,12 +499,12 @@ document.addEventListener('click', e => {
 // ---------- навигация ----------
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1)), c = h.get('c');
-  return { c: Object.hasOwn(CHAMPS, c) ? c : c === null && [...h].length ? LEGACY_CHAMP : DEFAULT_CHAMP, tab: h.get('tab') || 'seasons', season: h.get('season'), pilot: h.get('pilot'), team: h.get('team'), car: h.get('car'), race: h.get('race'), help: h.get('help'), cmp: h.get('cmp') };
+  return { c: Object.hasOwn(CHAMPS, c) ? c : c === null && [...h].length ? LEGACY_CHAMP : DEFAULT_CHAMP, tab: h.get('tab') || 'seasons', season: h.get('season'), pilot: h.get('pilot'), team: h.get('team'), car: h.get('car'), race: h.get('race'), track: h.get('track'), help: h.get('help'), cmp: h.get('cmp') };
 }
-const NO_MODAL = { pilot: null, team: null, car: null, race: null, help: null, cmp: null };
+const NO_MODAL = { pilot: null, team: null, car: null, race: null, track: null, help: null, cmp: null };
 const MODAL_KEYS = Object.keys(NO_MODAL);
 // всё кликабельное (кроме ссылок и кнопок) — доступно с клавиатуры
-const CLICKABLE = '[data-pilot],[data-team],[data-car],[data-race],[data-season],[data-help],[data-cmp],[data-go-season]';
+const CLICKABLE = '[data-pilot],[data-team],[data-car],[data-race],[data-track],[data-season],[data-help],[data-cmp],[data-go-season]';
 function makeFocusable(root) {
   root.querySelectorAll(CLICKABLE).forEach(el => { if (!el.matches('a,button,select')) { el.tabIndex = 0; el.setAttribute('role', 'button'); } });
   root.querySelectorAll('[data-tip]:not([aria-label])').forEach(el => el.setAttribute('aria-label', el.dataset.tip.split('\n').join(', ')));
@@ -505,6 +526,7 @@ function route() {
   else if (h.team && DATA.teams.has(h.team)) openTeam(h.team);
   else if (h.car && DATA.entries.some(e => e.num === h.car)) openCar(h.car);
   else if (h.race && DATA.list.some(s => s.id === h.race)) openRace(h.race);
+  else if (h.track && DATA.tracks.has(h.track)) openTrack(h.track);
   else if (h.help) openHelp();
   else if (h.cmp && DATA.pilots.size > 1) openCompare(...h.cmp.split('|'));
   else if (dlg.open) dlg.close();
@@ -570,9 +592,10 @@ function finderIndex() {
     ...[...pilots].map(p => { const e = lastCar(p); return { kind: 'Пилот', ico: e ? door(e.num, carColor(e), 's', '') : '', label: nm(p), sub: [nm(p) !== p && p, e && `#${e.num} ${teamStyle(e.team).short}`].filter(Boolean).join(' · '), key: { pilot: p }, text: norm(`${nm(p)} ${p}`), color: e ? carColor(e) : '' }; }),
     ...[...DATA.teams.values()].filter(t => t.entries.some(e => e.driver)).map(t => ({ kind: 'Команда', label: t.name, ico: teamLogo(t.name), sub: '', logo: [...t.makers].map(makerLogo).join(' '), key: { team: t.name }, text: norm(`${t.name} ${t.short}`), color: t.color })),
     ...nums.map(n => { const e = DATA.entries.find(x => x.num === n && x.on[DATA.lastDate] && x.driver) || DATA.entries.find(x => x.num === n && x.driver); return { kind: 'Машина', ico: door(n, carColor(e), 's', ''), label: `#${n}`, sub: `${teamStyle(e.team).short} · ${nm(e.driver)}`, key: { car: n }, text: norm(`${n} ${e.team} ${teamStyle(e.team).short}`), color: carColor(e) }; }),
+    ...[...DATA.tracks.values()].map(t => ({ kind: 'Трасса', label: t.name, sub: [trackType(t), raceCount(t)].filter(Boolean).join(' · '), key: { track: t.name }, text: norm([t.name, ...new Set(t.races.map(s => trackName(s.track)))].join(' ')) })),
   ];
 }
-const KIND = ['Пилот', 'Команда', 'Машина'];
+const KIND = ['Пилот', 'Команда', 'Машина', 'Трасса'];
 function renderFinder() {
   const q = norm(fq.value);
   const all = finderIndex();
@@ -640,6 +663,7 @@ function renderSeasonBar() {
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
   // «Сезон » прячется на телефоне: остаётся «4 · 17/09»
   const items = [{ key: 'all', label: 'Все<span class="sl"> сезоны</span>' }, ...[...DATA.seasons].reverse().map(s => ({ key: s.key, label: `<span class="sl">Сезон </span>${s.n} · ${esc(dm(s.date))}` }))];
+  document.getElementById('seasonbar').classList.toggle('off', tab === 'tracks'); // трассы — всегда за всё время
   document.getElementById('seasonbar').innerHTML = items.map(i => `<button data-season="${esc(i.key)}" aria-pressed="${i.key === cur}">${i.label}</button>`).join('');
   for (const bar of document.querySelectorAll('#nav, #seasonbar')) {
     const on = bar.querySelector('[aria-pressed="true"]');
@@ -683,7 +707,7 @@ function renderMain() {
   charts.forEach(c => c.destroy()); charts = [];
   V = seasonOf() || DATA.all;
   const app = document.getElementById('app');
-  const views = { seasons: viewSeasons, pilots: viewPilots, teams: viewTeams, makers: viewMakers, charters: viewCharters };
+  const views = { seasons: viewSeasons, pilots: viewPilots, teams: viewTeams, makers: viewMakers, charters: viewCharters, tracks: viewTracks };
   if (!views[tab]) tab = 'seasons';
   if (!DATA.seasons.length) { app.innerHTML = `<section class="first">${emptyState('🏁', 'Гонок пока нет', 'Результаты появятся здесь после первой гонки')}</section>`; return; }
   app.innerHTML = views[tab]();
@@ -1256,6 +1280,64 @@ function openHelp() {
   `);
 }
 
+// ---------- трассы ----------
+let trackFilter = '';
+const trackType = t => TRACK_TYPES[t.type]?.[0] ?? '';
+const raceCount = t => t.races.length ? `${t.races.length} ${plural(t.races.length, 'гонка', 'гонки', 'гонок')}` : 'ещё не ездили';
+const trackPic = (file, cls, alt) => `<span class="plate ${cls}">${file ? `<img src="tracks/${encodeURIComponent(file)}" alt="${esc(alt)}" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+function viewTracks() {
+  const all = [...DATA.tracks.values()].sort((a, b) => b.races.length - a.races.length || a.no - b.no);
+  const list = all.filter(t => !trackFilter || t.type === trackFilter);
+  const types = Object.entries(TRACK_TYPES).filter(([k]) => all.some(t => t.type === k));
+  return `<section class="first">
+    <div class="head-row"><h2>Трассы · за всё время</h2>
+      <div class="seg trk-seg" role="group" aria-label="Тип трассы">${[['', ['', 'Все']], ...types].map(([k, [, label]]) => `<button data-type="${k}" aria-pressed="${k === trackFilter}">${label}</button>`).join('')}</div></div>
+    ${list.length ? `<div class="grid trk-grid">${list.map(t => `<a href="#" class="card trk${t.races.length ? '' : ' dim'}" data-track="${esc(t.name)}">
+      ${trackPic(t.logo, '', '')}
+      <span class="trk-body"><span class="trk-title">${esc(t.name)}</span><span class="trk-type">${trackType(t)}</span>
+        <span class="trk-stat"><span>${raceCount(t)}</span>${t.record ? `<span class="fl" ${tipAttr(['Быстрейший круг в гонке'])}>⏱ ${fmtTime(t.record.fastestLap)}</span>` : ''}</span></span>
+    </a>`).join('')}</div>` : emptyState('🏁', 'Трасс пока нет', 'Они появятся, когда будет заполнен лист «Трассы»')}
+  </section>`;
+}
+after.tracks = () => document.querySelectorAll('.trk-seg [data-type]').forEach(b => b.addEventListener('click', () => {
+  const x = b.parentElement.scrollLeft;
+  trackFilter = b.dataset.type; renderMain();
+  const seg = document.querySelector('.trk-seg'); seg.scrollLeft = x; seg.querySelector('[aria-pressed="true"]').focus();
+}));
+
+function openTrack(name) {
+  const t = DATA.tracks.get(name), { races, record: rec } = t;
+  const nOf = s => DATA.seasons.find(x => x.date === s.date).n;
+  const fastest = s => s.rows.filter(r => r.fastest).map(r => plink(r.who)).join(', ');
+  const nSeasons = new Set(races.map(s => s.date)).size, off = races.filter(s => !s.counted).length;
+  // в ячейке — только ник, цифры — в подсказке, если они записаны
+  const nickCell = (rows, tip, cls = '') => {
+    const names = rows.map(r => nm(r.who)).join(', ');
+    // подсказка — на всей ячейке: на телефоне тап по нику открывает пилота, а рядом с ним — цифры
+    return `<td data-v="${esc(names)}"${tip ? ` ${tipAttr([tip])} aria-label="${esc(`${names}: ${tip}`)}"` : ''}>${names ? `<span${cls && ` class="${cls}"`}>${rows.map(r => plink(r.who)).join(', ')}</span>` : '<span class="muted">—</span>'}</td>`;
+  };
+  // в ранних сезонах вместо числа кругов стоят метки: 1 — лидировал, 2 — больше всех; число показываем, если в сезоне есть значения больше 2
+  const counts = new Set(DATA.rows.filter(r => r.laps > 2).map(r => r.race.date));
+  const ledCell = s => {
+    const max = counts.has(s.date) ? Math.max(0, ...s.rows.map(r => r.laps)) : 0, top = s.rows.filter(r => max ? r.laps === max : r.most);
+    return nickCell(top, max ? `Лидировал ${max} ${plural(max, 'круг', 'круга', 'кругов')}` : '');
+  };
+  const offMark = '<small class="muted">вне зачёта</small>';
+  showDialog(`
+    <div class="dhead"><p class="eyebrow">${['Трасса', trackType(t)].filter(Boolean).join(' · ')}</p><h2 class="dtitle">${esc(t.name)}</h2></div>
+    <div class="trk-top"><div class="trk-info">
+      ${trackPic(t.logo, 'logo', '')}
+      ${tile('Гонок', races.length, races.length ? [`в ${nSeasons} ${plural(nSeasons, 'сезоне', 'сезонах', 'сезонах')}`, off && `${off} вне зачёта`].filter(Boolean).join(' · ') : 'ещё не ездили')}
+      ${t.miles ? tile('Длина круга', t.miles, `${t.miles === 1 ? 'миля' : 'мили'} · ${(t.miles * 1.609344).toFixed(2)} км`) : ''}
+      ${tile('Быстрейший круг в гонке', rec ? fmtTime(rec.fastestLap) : '—', rec ? `${fastest(rec)} · сезон ${nOf(rec)} · ${esc(dm(rec.date))}${rec.counted ? '' : ' · вне зачёта'}` : 'время кругов не записано', true)}
+    </div>${trackPic(t.map, 'map', `Конфигурация трассы ${t.name}`)}</div>
+    ${races.length ? `<h3>Гонки на трассе</h3>
+    <div class="scroll"><table class="data"><thead><tr><th class="opt" data-best="none">Сезон</th><th data-best="none">Этап</th><th data-best="none">Победитель</th><th data-best="none">Лидер кругов</th><th data-best="none">Лучший круг</th></tr></thead><tbody>
+    ${races.map((s, i) => `<tr data-at="${esc(s.date)}"><td class="opt" data-v="${i + 1}">${nOf(s)} · ${esc(dm(s.date))}</td><td data-v="${esc(s.track)}"><a class="lnk" href="#" data-race="${esc(s.id)}">${esc(s.track)}</a>${s.counted ? '' : ` ${offMark}`}<small class="sm-only">${nOf(s)} · ${esc(dm(s.date))}</small></td><td>${s.rows.filter(r => r.pos === 1).map(r => plink(r.who)).join(', ')}</td>${ledCell(s)}${nickCell(s.rows.filter(r => r.fastest), s.fastestLap == null ? '' : `${s === rec ? 'Рекорд трассы' : 'Лучший круг'}: ${fmtTime(s.fastestLap)}`, s === rec ? 'fl' : '')}</tr>`).join('')}
+    </tbody></table></div>` : ''}
+  `);
+}
+
 // Результаты гонок пилота: хронологически, с временем и лучшим кругом, если они записаны
 function pilotRaces(rows) {
   const hasTime = rows.some(r => r.time != null || r.gap != null || r.dnfReason), hasLap = rows.some(r => r.lap != null);
@@ -1291,7 +1373,7 @@ function openRace(id) {
   // время: у победителя — полное, у остальных — отставание от него или круги; сход — с причиной
   const hasTime = s.rows.some(r => r.time != null || r.gap != null || r.dnfReason), hasLap = s.fastestLap != null;
   showDialog(`
-    <div class="dhead"><p class="eyebrow">Протокол · ${esc(s.date)}</p><h2 class="dtitle">${esc(trackName(s.track))}</h2></div>
+    <div class="dhead"><p class="eyebrow">Протокол · ${esc(s.date)}</p><h2 class="dtitle">${esc(trackName(s.track))}</h2>${DATA.tracks.has(s.place) ? `<a class="lnk" href="#" data-track="${esc(s.place)}">О трассе ${esc(s.place)} ›</a>` : ''}</div>
     ${s.counted ? '' : '<div class="badges"><span class="badge off">вне зачёта</span></div>'}
     ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
     ${s.penalties.map(p => `<p class="note">⚖ ${esc(penText(p))}</p>`).join('')}

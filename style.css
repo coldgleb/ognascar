@@ -377,7 +377,7 @@ h2 + .season-group { margin-top: 20px; }
 [data-pilot], [data-team], [data-car], [data-race], [data-season], [data-help], [data-cmp], [data-tab] { cursor: pointer; }
 .lnk, .racelink { transition: color .12s, border-color .12s; }
 .lnk:hover, .racelink:hover { color: var(--accent); border-bottom-color: var(--accent); }
-.card[data-pilot], .card[data-team], .card[data-race], .champ, .carcard, .tl-item:has([data-pilot], [data-team]) { transition: transform .12s, box-shadow .12s, border-color .12s; }
+.card[data-pilot], .card[data-team], .card[data-race], .card[data-track], .champ, .carcard, .tl-item:has([data-pilot], [data-team]) { transition: transform .12s, box-shadow .12s, border-color .12s; }
 .card[data-pilot]:hover, .card[data-team]:hover, .card[data-race]:hover, .champ:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.12); border-color: var(--text-2); }
 .card[data-race]:hover .racelink { color: var(--accent); }
 .cc:hover { outline: 2px solid var(--cs); transform: translateY(-1px); }
@@ -627,4 +627,33 @@ td .door-s, .tl-sub .door-s { margin-right: 4px; }
 @media (max-width: 600px) {
   .door-xl { --h: 56px; }
   .tiles:has(> .tile > .door) > .leader { grid-column: 1 / -1; }
+}
+
+/* трассы: подложка картинок тёмная в обеих темах — на светлой не видны белые логотипы и схемы */
+.seasonbar.off { display: none; }
+.plate { display: flex; align-items: center; justify-content: center; background: #1a1a19; }
+.plate img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.trk-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.trk { display: flex; flex-direction: column; overflow: hidden; color: inherit; text-decoration: none; }
+.trk:hover { box-shadow: 0 0 0 2px var(--accent); }
+.trk.dim { opacity: .55; }
+.trk .plate { height: 112px; padding: 14px; border-bottom: 1px solid var(--border); }
+.trk-body { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 12px; }
+.trk-title { font: 700 22px/1.1 "Fira Sans Extra Condensed", sans-serif; text-transform: uppercase; }
+.trk-type, .trk-stat { font-size: 13px; color: var(--text-2); }
+.trk-stat { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-top: 6px; }
+.trk-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.trk-seg button { flex: none; white-space: nowrap; }
+.trk-top { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; }
+.trk-info { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.trk-info .logo, .trk-info .leader, .trk-info .tile:nth-child(2):nth-last-child(2) { grid-column: 1 / -1; }
+.trk-info .leader .lnk { color: inherit; }
+.trk-top .plate { border-radius: 12px; padding: 16px; min-width: 0; }
+.trk-top .logo { height: 120px; }
+.trk-top .map img { width: 100%; max-height: 280px; }
+@media (max-width: 600px) {
+  .trk-top { grid-template-columns: 1fr; }
+  .trk-grid { grid-template-columns: 1fr 1fr; }
+  .trk .plate { height: 88px; padding: 10px; }
+  .trk-title { font-size: 18px; }
 }
