@@ -1,6 +1,6 @@
 // Вопрос при входе: правильный ответ должен следовать из таблиц и быть единственным.
 const test = require('node:test'), assert = require('node:assert/strict');
-const { quizQuestions, pickQuestion } = require('./load-app');
+const { quizQuestions, pickQuestion, TRACK_FACTS, TRACK_INFO } = require('./load-app');
 const { BOOK, season } = require('./fixtures');
 
 const find = (data, kind) => quizQuestions(data, '13').filter(q => q.kind === kind);
@@ -39,7 +39,7 @@ test('внезачётная гонка в вопросы не попадает'
 
 test('без гонок остаются только вопросы, которым результаты не нужны', () => {
   const list = quizQuestions(season({ results: BOOK.results.split('\n')[0] }), '13');
-  assert.ok(list.every(q => ['pic', 'sponsor'].includes(q.kind)));
+  assert.ok(list.every(q => ['pic', 'sponsor'].includes(q.kind) || q.kind.startsWith('real-')));
 });
 
 test('трассы: лучший круг, среднее место и первая победа', () => {
@@ -70,4 +70,16 @@ test('заданные вопросы не повторяются, пока ес
   }
   assert.equal(pickQuestion(list, seen).repeat, true);
   assert.equal(pickQuestion([]), null);
+});
+
+test('настоящие трассы: названия как в листе, три разных варианта, только трассы из книги', () => {
+  for (const [track, , q, right, wrong, fact, fixed] of TRACK_FACTS) {
+    assert.ok(track in TRACK_INFO, track);
+    assert.equal(new Set([right, ...wrong]).size, 3, q);
+    assert.ok(q.endsWith('?') && fact, q);
+    if (fixed) assert.deepEqual([...fixed].sort(), [right, ...wrong].sort(), q);
+  }
+  const real = c => quizQuestions(season({}, c), String(c)).filter(q => q.kind.startsWith('real-'));
+  assert.deepEqual(real(13).map(q => q.id).sort(), ['real|story|Bristol', 'real|story|Daytona']);
+  assert.deepEqual(real(13).map(q => q.id), real(15).map(q => q.id), 'вопрос общий для обоих чемпионатов');
 });

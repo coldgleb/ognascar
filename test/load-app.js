@@ -24,7 +24,7 @@ for (const name of ['app.js', 'quiz.js']) {
 
 // const и function верхнего уровня app.js видны следующим скриптам того же контекста
 module.exports = vm.runInThisContext(`({
-  CHAMPS, parseCSV, sheetRows, parseTime, parse, build, statsOf, rankAll, quizQuestions, pickQuestion,
+  CHAMPS, parseCSV, sheetRows, parseTime, parse, build, statsOf, rankAll, quizQuestions, pickQuestion, TRACK_FACTS, TRACK_INFO,
   // разметка раздела для данных data и сезона key ('all' — все сезоны)
   show: (view, data, key) => { DATA = data; cur = key; V = seasonOf() || DATA.all; return { viewRecords, viewSeasons, pilotsTable }[view](); },
 })`);
