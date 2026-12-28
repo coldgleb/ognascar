@@ -3,12 +3,12 @@ const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 71
 // Чемпионаты: у каждого своя книга, статистика не смешивается.
 // numbers — есть рисованные номера: numbers/<чемпионат>/<номер>.webp
 // logos — папка с логотипами команд этого сезона: logos/<logos>/
-// cars — спонсорские названия машин, подпись на снимке; номера нет в списке (машина без спонсора) — название команды
+// cars — спонсорские названия машин, подпись на снимке вместе с маркой: «M&M's Toyota»; номера нет в списке (машина без спонсора) — название команды
 // carPics — есть снимки машин: cars/<чемпионат>/<номер>.webp
 // yearDates — даты в книге с годом (ДД/ММ/ГГГГ): колонки чартеров без года — остатки старой книги, не сезоны
 const CHAMPS = {
   13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true, logos: 2013, carPics: true, cars: {
-    '07': 'Speed Energy', 1: "McDonald's", 2: 'Miller Lite', 5: 'Farmers Insurance', 6: 'Ford EcoBoost', 7: 'Florida Lottery', 9: 'DeWalt',
+    '07': 'Speed Energy', 1: "McDonald's", 2: 'Miller Lite', 5: 'Farmers Insurance', 6: 'EcoBoost', 7: 'Florida Lottery', 9: 'DeWalt',
     10: 'GoDaddy', 11: 'FedEx Express', 12: 'SKF', 13: 'GEICO', 14: 'Bass Pro Shops / Mobil 1', 15: 'Peak / 5-hour Energy', 16: '3M',
     17: 'Best Buy', 18: "M&M's", 20: 'Dollar General', 21: 'Motorcraft / Quick Lane', 22: 'Shell / Pennzoil', 24: 'Drive to End Hunger', 27: 'Menards',
     29: 'Budweiser / Rheem', 30: 'Lean1', 31: 'Caterpillar', 33: 'Honey Nut Cheerios', 34: 'Detail Doctor', 38: "Love's Travel Stops",
@@ -99,15 +99,17 @@ const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
   ? `<span class="door door-${size}" style="--c:${color}" ${attr}><img src="numbers/${champ}/${encodeURIComponent(n)}.webp" alt="#${esc(n)}" onload="this.parentNode.classList.add('ok')" onerror="this.parentNode.classList.add('noimg')"><b aria-hidden="true">#${esc(n)}</b></span>`
   : old;
 // Снимок машины с раскраской в рамке, как карточка гонщика в игре. Снимка нет — нет и рамки.
+// team — подписать команду (в окне пилота её нет в шапке)
 // small — прошлые машины в окне пилота: карточка открывает окно машины, под снимком сезоны
-const carPhoto = (e, small = '') => {
+const carPhoto = (e, { team = false, small = '' } = {}) => {
   if (!e || !CHAMPS[champ].carPics) return '';
-  const name = CHAMPS[champ].cars[e.num] || e.team;
+  const sponsor = CHAMPS[champ].cars[e.num], name = `${sponsor || e.team} ${e.maker}`.trim();
+  const own = team && sponsor ? e.team : ''; // без спонсора команда уже стоит в названии
   const c = carColor(e), tag = small ? 'a' : 'figure';
   return `<${tag} class="snap${small ? ' snap-s' : ''}${lightHex(c) ? ' snap-lt' : ''}" style="--c:${c}"${small ? ` href="#" data-car="${esc(e.num)}"` : ''}><span class="snap-in">
     <b class="snap-name">${esc(name)}</b>
     <span class="snap-pic"><img src="cars/${champ}/${encodeURIComponent(e.num)}.webp" width="1400" height="420" alt="Машина #${esc(e.num)}, ${esc(e.team)}" onerror="this.closest('.snap').remove()"></span>
-    ${small ? `<span class="snap-sub">${small}</span>` : `<img class="snap-logo" src="champs/${champ}.webp" width="480" height="260" alt="">`}
+    ${small ? '' : `<img class="snap-logo" src="champs/${champ}.webp" width="480" height="260" alt="">`}${own ? `<span class="snap-team">${esc(own)}</span>` : ''}${small ? `<span class="snap-sub">${small}</span>` : ''}
   </span></${tag}>`;
 };
 const teamLogo = (team, color) => {
@@ -1219,11 +1221,11 @@ function openPilot(who) {
   const car = lastCar(who);
   // прошлые машины: все, на которых пилот ездил, кроме нынешней; один номер — одна карточка со всеми его сезонами
   const past = [...Map.groupBy(seasons.map(s => ({ s, e: chOf(who, s.date) })).filter(x => x.e && x.e.num !== car?.num).reverse(), x => x.e.num).values()]
-    .map(xs => carPhoto(xs[0].e, `${xs.length > 1 ? 'Сезоны' : 'Сезон'} ${xs.map(x => x.s.n).reverse().join(', ')}`)).join('');
+    .map(xs => carPhoto(xs[0].e, { team: true, small: `${xs.length > 1 ? 'Сезоны' : 'Сезон'} ${xs.map(x => x.s.n).reverse().join(', ')}` })).join('');
   showDialog(`
     <div class="dhead" style="--c:${car ? carColor(car) : 'var(--line-off)'}">
       <h2 class="dtitle tl-title">${car ? door(car.num, carColor(car), 'xl', '') : ''}<span>${esc(nm(who))} ${titles[who] ? CUP.repeat(titles[who]) : ''}</span></h2>${DATA.pilots.has(who) ? `<button class="btn-cmp" data-cmp="${esc(who)}|${esc((V.standings.find(d => d.who !== who) || {}).who ?? '')}">Сравнить</button>` : ''}</div>
-    ${carPhoto(car)}
+    ${carPhoto(car, { team: true })}
     ${statTiles(st, tile('Титулы', titles[who] || 0, `идеальных гонок: ${st.perfect}`, true))}
     <h3>Карьера</h3>
     ${timeline(cols.map(c => {
