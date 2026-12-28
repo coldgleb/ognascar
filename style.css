@@ -891,7 +891,9 @@ html:has(#quiz[open]) { overflow: hidden; }
 .q-opt.dim { color: #2d6a7d; }
 .q-foot { container-type: size; width: 100%; height: clamp(230px, 36vh, 330px); display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: 10px; padding: 14px 24px; }
 .q-foot::before { content: ""; position: absolute; inset: 0; background: url(hero/13.webp) 50% 45% / cover; opacity: .34; -webkit-mask: radial-gradient(ellipse 50% 56% at 50% 50%, #000 30%, transparent); mask: radial-gradient(ellipse 50% 56% at 50% 50%, #000 30%, transparent); }
-#quiz[data-champ="15"] .q-foot::before { background: url(hero/15.webp) 50% 0 / auto 100% no-repeat; opacity: .5; -webkit-mask: linear-gradient(to right, transparent calc(50% - 109cqh), #000 calc(50% - 80cqh) calc(50% + 80cqh), transparent calc(50% + 109cqh)); mask: linear-gradient(to right, transparent calc(50% - 109cqh), #000 calc(50% - 80cqh) calc(50% + 80cqh), transparent calc(50% + 109cqh)); } /* Гордон и машина целиком, края снимка (1800×825) растворяются */
+/* Гордон и машина целиком, края снимка (1800×825) растворяются; --mid — середина снимка: на широком экране он левее, чтобы результат не закрывал Гордона */
+#quiz[data-champ="15"] .q-foot::before { --mid: 50cqw; background: url(hero/15.webp) calc(var(--mid) - 109cqh) 0 / auto 100% no-repeat; opacity: .5; -webkit-mask: linear-gradient(to right, transparent calc(var(--mid) - 109cqh), #000 calc(var(--mid) - 80cqh) calc(var(--mid) + 80cqh), transparent calc(var(--mid) + 109cqh)); mask: linear-gradient(to right, transparent calc(var(--mid) - 109cqh), #000 calc(var(--mid) - 80cqh) calc(var(--mid) + 80cqh), transparent calc(var(--mid) + 109cqh)); }
+@media (min-width: 701px) { #quiz[data-champ="15"] .q-foot::before { --mid: calc(50cqw - 30cqh); } }
 .q-foot > * { position: relative; }
 .q-res { text-align: center; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
 .q-res p { margin: 0; }
