@@ -3,19 +3,27 @@ const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 71
 // Чемпионаты: у каждого своя книга, статистика не смешивается.
 // numbers — есть рисованные номера: numbers/<чемпионат>/<номер>.webp
 // logos — папка с логотипами команд этого сезона: logos/<logos>/
-// cars — есть снимки машин: cars/<чемпионат>/<номер>.webp; значения — настоящие гонщики этих машин, подпись на снимке
+// cars — спонсорские названия машин, подпись на снимке; номера нет в списке (машина без спонсора) — название команды
+// carPics — есть снимки машин: cars/<чемпионат>/<номер>.webp
 // yearDates — даты в книге с годом (ДД/ММ/ГГГГ): колонки чартеров без года — остатки старой книги, не сезоны
 const CHAMPS = {
-  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true, logos: 2013, cars: {
-    '07': 'Robby Gordon', 1: 'Jamie McMurray', 2: 'Brad Keselowski', 5: 'Kasey Kahne', 6: 'Travis Pastrana', 7: 'Dave Blaney', 9: 'Marcos Ambrose',
-    10: 'Danica Patrick', 11: 'Denny Hamlin', 12: 'Sam Hornish Jr.', 13: 'Casey Mears', 14: 'Tony Stewart', 15: 'Clint Bowyer', 16: 'Greg Biffle',
-    17: 'Ricky Stenhouse Jr.', 18: 'Kyle Busch', 20: 'Matt Kenseth', 21: 'Trevor Bayne', 22: 'Joey Logano', 24: 'Jeff Gordon', 27: 'Paul Menard',
-    29: 'Kevin Harvick', 30: 'David Stremme', 31: 'Jeff Burton', 33: 'Austin Dillon', 34: 'David Ragan', 35: 'Josh Wise', 38: 'David Gilliland',
-    39: 'Ryan Newman', 42: 'Juan Pablo Montoya', 43: 'Aric Almirola', 47: 'Bobby Labonte', 48: 'Jimmie Johnson', 51: 'Regan Smith', 55: 'Mark Martin',
-    56: 'Martin Truex Jr.', 78: 'Kurt Busch', 83: 'David Reutimann', 87: 'Joe Nemechek', 88: 'Dale Earnhardt Jr.', 93: 'Travis Kvapil',
-    95: 'Scott Speed', 98: 'Michael McDowell', 99: 'Carl Edwards',
+  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true, logos: 2013, carPics: true, cars: {
+    '07': 'Speed Energy', 1: "McDonald's", 2: 'Miller Lite', 5: 'Farmers Insurance', 6: 'Ford EcoBoost', 7: 'Florida Lottery', 9: 'DeWalt',
+    10: 'GoDaddy', 11: 'FedEx Express', 12: 'SKF', 13: 'GEICO', 14: 'Bass Pro Shops / Mobil 1', 15: 'Peak / 5-hour Energy', 16: '3M',
+    17: 'Best Buy', 18: "M&M's", 20: 'Dollar General', 21: 'Motorcraft / Quick Lane', 22: 'Shell / Pennzoil', 24: 'Drive to End Hunger', 27: 'Menards',
+    29: 'Budweiser / Rheem', 30: 'Lean1', 31: 'Caterpillar', 33: 'Honey Nut Cheerios', 34: 'Detail Doctor', 38: "Love's Travel Stops",
+    39: 'Quicken Loans', 42: 'Target / Axe', 43: 'Smithfield', 47: 'USO Honoring Our Heroes', 48: "Lowe's", 51: 'Guy Roofing', 55: "Aaron's Dream Machine",
+    56: 'NAPA Auto Parts', 78: 'Furniture Row / Denver Mattress', 83: 'Burger King / Dr Pepper', 88: 'National Guard', 93: 'Burger King / Dr Pepper',
+    95: 'Dish', 98: 'K-Love', 99: 'Fastenal',
   } },
-  15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: { ...GIDS, teams: 1973256295 }, numbers: true, logos: 2015 },
+  15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: { ...GIDS, teams: 1973256295 }, numbers: true, logos: 2015, cars: {
+    1: "McDonald's", 2: 'Miller Lite', 3: 'Dow', 4: "Jimmy John's", 5: 'Farmers Insurance', 6: 'AdvoCare', 7: 'Nikko / Toy State', 9: 'Medallion Bank',
+    10: 'GoDaddy', 11: 'FedEx', 13: 'GEICO', 14: 'Bass Pro Shops / Mobil 1', 15: '5-hour Energy', 16: 'Ortho', 17: 'Zest', 18: "M&M's Crispy", 19: 'Arris',
+    20: 'Dollar General', 21: 'Motorcraft / Quick Lane', 22: 'Shell / Pennzoil', 23: 'Dr Pepper', 24: '3M', 25: 'NAPA Auto Parts', 26: 'Maxim Fantasy Sports',
+    27: 'Menards', 31: 'Caterpillar', 32: 'CorvetteParts.net', 33: 'Cheerios', 34: 'CSX Play It Safe', 35: 'Rinnai', 38: "Love's Travel Stops",
+    41: 'Haas Automation', 42: 'Target', 43: 'Smithfield', 46: 'Pilot Flying J', 47: "Kingsford / Bush's Beans", 48: "Lowe's", 51: 'Brandt',
+    55: "Aaron's Dream Machine", 66: 'LandCastle Title', 78: 'Furniture Row / Denver Mattress', 88: 'Nationwide', 95: 'Thrivent Financial', 98: 'Curb Records',
+  } },
 };
 const DEFAULT_CHAMP = '13', LEGACY_CHAMP = '15'; // ссылки без «c» сделаны, когда был только NASCAR 15
 // Тип и длина круга (мили) — по «Названию трассы» из листа «Трассы»; новая трасса без записи здесь покажется без типа
@@ -93,8 +101,8 @@ const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
 // Снимок машины с раскраской в рамке, как карточка гонщика в игре. Снимка нет — нет и рамки.
 // small — прошлые машины в окне пилота: карточка открывает окно машины, под снимком сезоны
 const carPhoto = (e, small = '') => {
-  const name = CHAMPS[champ].cars?.[e?.num];
-  if (!name) return '';
+  if (!e || !CHAMPS[champ].carPics) return '';
+  const name = CHAMPS[champ].cars[e.num] || e.team;
   const c = carColor(e), tag = small ? 'a' : 'figure';
   return `<${tag} class="snap${small ? ' snap-s' : ''}${lightHex(c) ? ' snap-lt' : ''}" style="--c:${c}"${small ? ` href="#" data-car="${esc(e.num)}"` : ''}><span class="snap-in">
     <b class="snap-name">${esc(name)}</b>
