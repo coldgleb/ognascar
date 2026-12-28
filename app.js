@@ -3,10 +3,27 @@ const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 71
 // Чемпионаты: у каждого своя книга, статистика не смешивается.
 // numbers — есть рисованные номера: numbers/<чемпионат>/<номер>.webp
 // logos — папка с логотипами команд этого сезона: logos/<logos>/
+// cars — спонсорские названия машин, подпись на снимке вместе с маркой: «M&M's Toyota»; номера нет в списке (машина без спонсора) — название команды
+// carPics — есть снимки машин: cars/<чемпионат>/<номер>.webp
 // yearDates — даты в книге с годом (ДД/ММ/ГГГГ): колонки чартеров без года — остатки старой книги, не сезоны
 const CHAMPS = {
-  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true, logos: 2013 },
-  15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: { ...GIDS, teams: 1973256295 }, numbers: true, logos: 2015 },
+  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true, logos: 2013, carPics: true, cars: {
+    '07': 'Speed Energy', 1: "McDonald's", 2: 'Miller Lite', 5: 'Farmers Insurance', 6: 'EcoBoost', 7: 'Florida Lottery', 9: 'DeWalt',
+    10: 'GoDaddy', 11: 'FedEx Express', 12: 'SKF', 13: 'GEICO', 14: 'Bass Pro Shops / Mobil 1', 15: 'Peak / 5-hour Energy', 16: '3M',
+    17: 'Best Buy', 18: "M&M's", 20: 'Dollar General', 21: 'Motorcraft / Quick Lane', 22: 'Shell / Pennzoil', 24: 'Drive to End Hunger', 27: 'Menards',
+    29: 'Budweiser / Rheem', 30: 'Lean1', 31: 'Caterpillar', 33: 'Honey Nut Cheerios', 34: 'Detail Doctor', 38: "Love's Travel Stops",
+    39: 'Quicken Loans', 42: 'Target / Axe', 43: 'Smithfield', 47: 'USO Honoring Our Heroes', 48: "Lowe's", 51: 'Guy Roofing', 55: "Aaron's Dream Machine",
+    56: 'NAPA Auto Parts', 78: 'Furniture Row / Denver Mattress', 83: 'Burger King / Dr Pepper', 88: 'National Guard', 93: 'Burger King / Dr Pepper',
+    95: 'Dish', 98: 'K-Love', 99: 'Fastenal',
+  } },
+  15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: { ...GIDS, teams: 1973256295 }, numbers: true, logos: 2015, cars: {
+    1: "McDonald's", 2: 'Miller Lite', 3: 'Dow', 4: "Jimmy John's", 5: 'Farmers Insurance', 6: 'AdvoCare', 7: 'Nikko / Toy State', 9: 'Medallion Bank',
+    10: 'GoDaddy', 11: 'FedEx', 13: 'GEICO', 14: 'Bass Pro Shops / Mobil 1', 15: '5-hour Energy', 16: 'Ortho', 17: 'Zest', 18: "M&M's Crispy", 19: 'Arris',
+    20: 'Dollar General', 21: 'Motorcraft / Quick Lane', 22: 'Shell / Pennzoil', 23: 'Dr Pepper', 24: '3M', 25: 'NAPA Auto Parts', 26: 'Maxim Fantasy Sports',
+    27: 'Menards', 31: 'Caterpillar', 32: 'CorvetteParts.net', 33: 'Cheerios', 34: 'CSX Play It Safe', 35: 'Rinnai', 38: "Love's Travel Stops",
+    41: 'Haas Automation', 42: 'Target', 43: 'Smithfield', 46: 'Pilot Flying J', 47: "Kingsford / Bush's Beans", 48: "Lowe's", 51: 'Brandt',
+    55: "Aaron's Dream Machine", 66: 'LandCastle Title', 78: 'Furniture Row / Denver Mattress', 88: 'Nationwide', 95: 'Thrivent Financial', 98: 'Curb Records',
+  } },
 };
 const DEFAULT_CHAMP = '13', LEGACY_CHAMP = '15'; // ссылки без «c» сделаны, когда был только NASCAR 15
 // Тип и длина круга (мили) — по «Названию трассы» из листа «Трассы»; новая трасса без записи здесь покажется без типа
@@ -81,6 +98,20 @@ function teamImgFail(img) {
 const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
   ? `<span class="door door-${size}" style="--c:${color}" ${attr}><img src="numbers/${champ}/${encodeURIComponent(n)}.webp" alt="#${esc(n)}" onload="this.parentNode.classList.add('ok')" onerror="this.parentNode.classList.add('noimg')"><b aria-hidden="true">#${esc(n)}</b></span>`
   : old;
+// Снимок машины с раскраской в рамке, как карточка гонщика в игре. Снимка нет — нет и рамки.
+// team — подписать команду (в окне пилота её нет в шапке)
+// small — прошлые машины в окне пилота: карточка открывает окно машины, под снимком сезоны
+const carPhoto = (e, { team = false, small = '' } = {}) => {
+  if (!e || !CHAMPS[champ].carPics) return '';
+  const sponsor = CHAMPS[champ].cars[e.num], name = `${sponsor || e.team} ${e.maker}`.trim();
+  const own = team && sponsor ? e.team : ''; // без спонсора команда уже стоит в названии
+  const c = carColor(e), tag = small ? 'a' : 'figure';
+  return `<${tag} class="snap${small ? ' snap-s' : ''}${lightHex(c) ? ' snap-lt' : ''}" style="--c:${c}"${small ? ` href="#" data-car="${esc(e.num)}"` : ''}><span class="snap-in">
+    <b class="snap-name">${esc(name)}</b>
+    <span class="snap-pic"><img src="cars/${champ}/${encodeURIComponent(e.num)}.webp" width="1400" height="420" alt="Машина #${esc(e.num)}, ${esc(e.team)}" onerror="this.closest('.snap').remove()"></span>
+    ${small ? '' : `<img class="snap-logo" src="champs/${champ}.webp" width="480" height="260" alt="">`}${own ? `<span class="snap-team">${esc(own)}</span>` : ''}${small ? `<span class="snap-sub">${small}</span>` : ''}
+  </span></${tag}>`;
+};
 const teamLogo = (team, color) => {
   const file = DATA.teamInfo.get(team)?.logo, [src, ...next] = file ? logoSrcs(file) : [];
   return `<span class="tl${src ? '' : ' noimg'}" title="${esc(team)}">${src ? `<img class="tl-img" src="${esc(src)}" data-next="${esc(next.join('|'))}" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
@@ -1159,6 +1190,7 @@ function openCar(num) {
   const cols = [...charterDates, ...(hasNext ? [NEXT] : [])];
   showDialog(`
     <div class="dhead" style="--c:${carColor(curE)}"><p class="eyebrow">Машина · ${makerLogo(curE.maker)} · ${curE.full ? 'фулл-тайм' : 'без чартера'} · ${scopeLabel()}</p><h2 class="dtitle tl-title">${door(num, carColor(curE), 'xl', `<span class="bignum">#${esc(num)}</span>`)} ${teamLogo(curE.team, carColor(curE))}${tlink(curE.team, teamName(curE.team), carColor(curE))}</h2></div>
+    ${carPhoto(curE)}
     ${statTiles(statsOf(rows))}
     <h3>По сезонам</h3>
     ${timeline(cols.map(c => {
@@ -1187,9 +1219,13 @@ function openPilot(who) {
   const pens = my.filter(r => r.penalty);
   const cols = [...charterDates, ...(hasNext ? [NEXT] : [])];
   const car = lastCar(who);
+  // прошлые машины: все, на которых пилот ездил, кроме нынешней; один номер — одна карточка со всеми его сезонами
+  const past = [...Map.groupBy(seasons.map(s => ({ s, e: chOf(who, s.date) })).filter(x => x.e && x.e.num !== car?.num).reverse(), x => x.e.num).values()]
+    .map(xs => carPhoto(xs[0].e, { team: true, small: `${xs.length > 1 ? 'Сезоны' : 'Сезон'} ${xs.map(x => x.s.n).reverse().join(', ')}` })).join('');
   showDialog(`
     <div class="dhead" style="--c:${car ? carColor(car) : 'var(--line-off)'}">
       <h2 class="dtitle tl-title">${car ? door(car.num, carColor(car), 'xl', '') : ''}<span>${esc(nm(who))} ${titles[who] ? CUP.repeat(titles[who]) : ''}</span></h2>${DATA.pilots.has(who) ? `<button class="btn-cmp" data-cmp="${esc(who)}|${esc((V.standings.find(d => d.who !== who) || {}).who ?? '')}">Сравнить</button>` : ''}</div>
+    ${carPhoto(car, { team: true })}
     ${statTiles(st, tile('Титулы', titles[who] || 0, `идеальных гонок: ${st.perfect}`, true))}
     <h3>Карьера</h3>
     ${timeline(cols.map(c => {
@@ -1201,6 +1237,7 @@ function openPilot(who) {
       sub: e ? `${door(e.num, carColor(e), 's', '#' + esc(e.num))} ${tlink(e.team, undefined, carColor(e))} ${makerLogo(e.maker)}` : d ? 'без чартера' : ''
     };
   }).filter(i => !i.empty))}
+    ${past ? `<h3>Прошлые машины</h3><div class="snaps">${past}</div>` : ''}
     ${!st.starts && seasonOf() ? emptyState(`В сезоне ${seasonOf().n} не выступал`, 'Выберите «Все сезоны» или другой сезон, чтобы увидеть результаты') : ''}
     ${my.length ? pilotRaces(my) : ''}
     ${pens.length ? `<h3>Штрафы</h3><ul class="plain">${pens.map(r => `<li>${rlink(r.race)} ${esc(dm(r.race.date))}: −${r.penalty} (финиш ${r.origPos} → ${r.pos})${r.penaltyNote ? ` — ${esc(r.penaltyNote)}` : ''}</li>`).join('')}</ul>` : ''}
