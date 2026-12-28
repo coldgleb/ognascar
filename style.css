@@ -848,3 +848,117 @@ a.snap-s:hover { transform: none; }
 .tile, .pchip.big, .tl-item, .grid > .card { transform: rotate(-.8deg); }
 :is(.tile, .pchip.big, .tl-item, .grid > .card):nth-child(even) { transform: rotate(.7deg); }
 :is(.tile, .pchip.big, .tl-item, .grid > .card):hover { transform: none; }
+
+/* ===== вопрос при входе (quiz.js) — по загрузочному экрану NASCAR The Game: 2013 ===== */
+html:has(#quiz[open]) { overflow: hidden; }
+#quiz { --bar: clamp(26px, 6.2vh, 52px); --flag: clamp(120px, 19vw, 300px); --blue: #4cc3e6;
+  width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; overflow: hidden auto; outline: 0; color: #fff; transition: opacity .25s;
+  background: radial-gradient(circle at 50% 50%, #000 34%, transparent 36%) 0 0 / 5px 5px, linear-gradient(118deg, #17191b 30%, #08090a 30.1% 70%, #17191b 70.1%); }
+#quiz.bye { opacity: 0; }
+#quiz::backdrop { background: #08090a; }
+#quiz.bye::backdrop { opacity: 0; transition: opacity .25s; }
+#quiz::before, #quiz::after { content: ""; position: fixed; inset: 0 0 auto; height: var(--bar); background: linear-gradient(#0a0b0c, #24272a); border-bottom: 3px solid #a9acae; }
+#quiz::after { inset: auto 0 0; transform: scaleY(-1); }
+.q-flag { position: fixed; z-index: 1; width: var(--flag); aspect-ratio: 300 / 92; background: url(quiz-flag.svg) 0 0 / 100% 100%; }
+.q-flag.tl { top: 0; left: 0; }
+.q-flag.tr { top: 0; right: 0; transform: scaleX(-1); }
+.q-flag.bl { bottom: 0; left: 0; transform: scaleY(-1); }
+.q-flag.br { bottom: 0; right: 0; transform: scale(-1); }
+.q-in { position: relative; min-height: 100%; display: grid; grid-template-rows: auto 1fr auto auto; padding: calc(var(--bar) + 3px) 0; }
+.q-head, .q-foot { position: relative; }
+.q-head { display: grid; place-items: center; padding: clamp(8px, 1.8vh, 16px); background: radial-gradient(ellipse 46% 130% at 50% 40%, #8d9194, transparent); }
+.q-head::after, .q-foot::after { content: ""; position: absolute; inset: auto 12% 0; height: 2px; background: linear-gradient(to right, transparent, #c9cccd, transparent); }
+.q-foot::after { inset: 0 12% auto; }
+.q-logo { width: auto; height: clamp(64px, 12vh, 104px); }
+.q-ask { display: grid; gap: 14px; place-content: center; justify-items: center; padding: 20px 24px; text-align: center; }
+.q-text { margin: 0; max-width: 26em; font: 600 clamp(22px, 2.5vw, 34px)/1.25 var(--f); text-wrap: balance; }
+.q-pic { width: min(560px, 56vh, 84vw); height: auto; }
+.q-pic[hidden] { display: none; }
+.q-opts { display: grid; grid-template-columns: repeat(3, 1fr); width: min(1180px, 100%); margin: 0 auto; padding: 0 24px clamp(16px, 4vh, 40px); }
+.q-opt { display: grid; justify-items: center; align-content: space-between; gap: 18px; padding: 12px; border: 0; background: none; color: var(--blue); font: 600 clamp(20px, 2vw, 28px)/1.2 var(--f); cursor: pointer; overflow-wrap: anywhere; }
+.q-opt b { font-weight: inherit; }
+.q-opt i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #55595c; color: #fff; }
+.q-opt svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 3.4; }
+.q-opt:hover { background: none; }
+.q-opt:hover:enabled { color: #fff; }
+.q-opt:hover:enabled i { background: var(--cyan); }
+.q-opt:focus-visible, .q-skip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.q-opt:disabled { opacity: 1; cursor: default; }
+.q-opt.right { color: #35e06b; }
+.q-opt.right i { background: #1f9d49; }
+.q-opt.miss { color: #ff5d61; }
+.q-opt.miss i { background: var(--red); }
+.q-opt.dim { color: #2d6a7d; }
+.q-foot { height: clamp(230px, 36vh, 330px); display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: 10px; padding: 14px 24px; }
+.q-foot::before { content: ""; position: absolute; inset: 0; background: url(hero/13.webp) 50% 45% / cover; opacity: .34; -webkit-mask: radial-gradient(ellipse 50% 56% at 50% 50%, #000 30%, transparent); mask: radial-gradient(ellipse 50% 56% at 50% 50%, #000 30%, transparent); }
+#quiz[data-champ="15"] .q-foot::before { background: url(hero/15.webp) 50% 82% / cover; }
+.q-foot > * { position: relative; }
+.q-res { text-align: center; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+.q-res p { margin: 0; }
+.q-word { color: #ff5d61; font: 700 clamp(32px, 3.6vw, 50px)/1.1 var(--f); text-transform: uppercase; }
+.q-word.ok { color: #35e06b; }
+.q-fact { font-size: 18px; }
+.q-score { margin-top: 4px !important; font: 700 22px/1.3 var(--f); }
+.q-ring { display: grid; place-items: center; width: 68px; height: 68px; }
+.q-ring > * { grid-area: 1 / 1; }
+.q-ring svg { width: 100%; transform: rotate(-90deg); fill: rgb(0 0 0 / .55); stroke: #55595c; stroke-width: 5; }
+.q-arc { fill: none; stroke: #fff; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--left, 1)); }
+.q-ring.hurry .q-arc { stroke: #ff5d61; }
+.q-sec { z-index: 1; position: relative; font: 700 26px/1 var(--f); font-variant-numeric: tabular-nums; }
+.q-skip { display: inline-flex; gap: 10px; align-items: center; min-height: 40px; padding: 4px 14px; border: 0; background: none; color: #cfd2d5; font: 600 18px/1.2 var(--f); cursor: pointer; }
+.q-skip:hover { background: none; color: #fff; }
+.q-skip kbd { padding: 2px 7px; background: #3a3e41; font: 600 14px/1.3 var(--f); }
+/* таблицы ещё грузятся: крутится кольцо, вариантов нет */
+#quiz[data-phase="load"] .q-opts { visibility: hidden; }
+#quiz[data-phase="load"] .q-arc { stroke-dasharray: .2 .3; stroke-dashoffset: 0; }
+#quiz[data-phase="load"] .q-ring svg { animation: q-spin 1.4s linear infinite; }
+@keyframes q-spin { to { transform: rotate(270deg); } }
+@media (hover: none) { .q-opt i, .q-skip kbd { display: none; } }
+@media (max-width: 700px) {
+  .q-opts { grid-template-columns: 1fr; gap: 10px; padding: 0 16px 18px; }
+  .q-opt, .q-opt:hover { min-height: 50px; padding: 8px 12px; place-content: center; background: linear-gradient(#2d3033, #1d2022); border-left: 4px solid var(--cyan); }
+  .q-opt i { display: none; }
+  .q-opt.right { border-color: #35e06b; }
+  .q-opt.miss { border-color: #ff5d61; }
+  .q-foot { height: 230px; }
+  .q-logo { height: clamp(54px, 10vh, 92px); }
+  .q-pic { width: min(520px, 84vw); }
+}
+/* мало места (снимок машины в вопросе или невысокое окно): результат встаёт на место кольца */
+@media (min-height: 721px) { #quiz:has(.q-pic:not([hidden])) .q-foot { height: 176px; grid-template-rows: 1fr auto; padding-block: 8px; } }
+#quiz:has(.q-pic:not([hidden])) :is(.q-res, .q-ring) { grid-area: 1 / 1; }
+#quiz[data-phase="result"]:has(.q-pic:not([hidden])) .q-ring { visibility: hidden; }
+#quiz:has(.q-pic:not([hidden])) .q-opts { padding-bottom: 14px; }
+@media (max-height: 720px) {
+  #quiz { --bar: 26px; }
+  #quiz .q-foot { height: 168px; grid-template-rows: 1fr auto; padding-block: 6px; }
+  .q-res, .q-ring { grid-area: 1 / 1; }
+  #quiz[data-phase="result"] .q-ring { visibility: hidden; }
+  .q-logo { height: 52px; }
+  .q-ask { padding-block: 10px; gap: 8px; }
+  .q-pic { width: min(48vh, 84vw); }
+  .q-opts { padding-bottom: 12px; }
+  .q-opt { gap: 8px; }
+}
+@media (max-height: 620px) {
+  .q-logo { height: 38px; }
+  .q-opts { gap: 6px; }
+  .q-opt, .q-opt:hover { min-height: 42px; padding-block: 5px; }
+  .q-word { font-size: 30px; }
+  #quiz .q-foot { height: 148px; gap: 2px; }
+  #quiz .q-ask { padding-block: 6px; }
+  .q-text { font-size: 21px; }
+}
+/* телефон на боку */
+@media (max-height: 460px) {
+  #quiz { --bar: 14px; --flag: 90px; }
+  .q-head { display: none; }
+  .q-text { font-size: 20px; }
+  .q-pic { width: 200px; }
+  .q-opt { font-size: 19px; }
+  .q-word { font-size: 24px; }
+  #quiz .q-foot { height: 128px; }
+  .q-fact { font-size: 16px; }
+  .q-score { margin-top: 0 !important; font-size: 18px; }
+  .q-skip { min-height: 34px; }
+}

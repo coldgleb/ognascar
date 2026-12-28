@@ -1536,6 +1536,13 @@ function selectChamp(c) {
   document.getElementById('app').innerHTML = skeleton();
   load();
 }
+// Книга чемпионата → cache; вопрос при входе (quiz.js) и страница могут просить одну и ту же книгу — грузим её один раз
+const books = {};
+const loadBook = c => books[c] ??= (async () => {
+  const { sheet: id, gids } = CHAMPS[c], keys = Object.keys(gids);
+  const sheets = Object.fromEntries((await Promise.all(keys.map(k => sheet(id, gids[k])))).map((s, i) => [keys[i], s]));
+  return cache[c] = build(parse(sheets, CHAMPS[c]));
+})().finally(() => delete books[c]);
 async function load() {
   const c = champ, first = !cache[c];
   if (pending[c]) return; // уже грузится — покажется, когда придёт
@@ -1544,9 +1551,7 @@ async function load() {
   renderHead();
   let error;
   try {
-    const { sheet: id, gids } = CHAMPS[c], keys = Object.keys(gids);
-    const sheets = Object.fromEntries((await Promise.all(keys.map(k => sheet(id, gids[k])))).map((s, i) => [keys[i], s]));
-    cache[c] = build(parse(sheets, CHAMPS[c]));
+    await loadBook(c);
   } catch (e) { console.error(e); error = e; }
   delete pending[c];
   if (c !== champ) return; // пока грузилось, открыли другой чемпионат
