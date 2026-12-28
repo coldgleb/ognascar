@@ -3,9 +3,18 @@ const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 71
 // Чемпионаты: у каждого своя книга, статистика не смешивается.
 // numbers — есть рисованные номера: numbers/<чемпионат>/<номер>.webp
 // logos — папка с логотипами команд этого сезона: logos/<logos>/
+// cars — есть снимки машин: cars/<чемпионат>/<номер>.webp; значения — настоящие гонщики этих машин, подпись на снимке
 // yearDates — даты в книге с годом (ДД/ММ/ГГГГ): колонки чартеров без года — остатки старой книги, не сезоны
 const CHAMPS = {
-  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true, logos: 2013 },
+  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true, logos: 2013, cars: {
+    '07': 'Robby Gordon', 1: 'Jamie McMurray', 2: 'Brad Keselowski', 5: 'Kasey Kahne', 6: 'Travis Pastrana', 7: 'Dave Blaney', 9: 'Marcos Ambrose',
+    10: 'Danica Patrick', 11: 'Denny Hamlin', 12: 'Sam Hornish Jr.', 13: 'Casey Mears', 14: 'Tony Stewart', 15: 'Clint Bowyer', 16: 'Greg Biffle',
+    17: 'Ricky Stenhouse Jr.', 18: 'Kyle Busch', 20: 'Matt Kenseth', 21: 'Trevor Bayne', 22: 'Joey Logano', 24: 'Jeff Gordon', 27: 'Paul Menard',
+    29: 'Kevin Harvick', 30: 'David Stremme', 31: 'Jeff Burton', 33: 'Austin Dillon', 34: 'David Ragan', 35: 'Josh Wise', 38: 'David Gilliland',
+    39: 'Ryan Newman', 42: 'Juan Pablo Montoya', 43: 'Aric Almirola', 47: 'Bobby Labonte', 48: 'Jimmie Johnson', 51: 'Regan Smith', 55: 'Mark Martin',
+    56: 'Martin Truex Jr.', 78: 'Kurt Busch', 83: 'David Reutimann', 87: 'Joe Nemechek', 88: 'Dale Earnhardt Jr.', 93: 'Travis Kvapil',
+    95: 'Scott Speed', 98: 'Michael McDowell', 99: 'Carl Edwards',
+  } },
   15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: { ...GIDS, teams: 1973256295 }, numbers: true, logos: 2015 },
 };
 const DEFAULT_CHAMP = '13', LEGACY_CHAMP = '15'; // ссылки без «c» сделаны, когда был только NASCAR 15
@@ -81,6 +90,18 @@ function teamImgFail(img) {
 const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
   ? `<span class="door door-${size}" style="--c:${color}" ${attr}><img src="numbers/${champ}/${encodeURIComponent(n)}.webp" alt="#${esc(n)}" onload="this.parentNode.classList.add('ok')" onerror="this.parentNode.classList.add('noimg')"><b aria-hidden="true">#${esc(n)}</b></span>`
   : old;
+// Снимок машины с раскраской в рамке, как карточка гонщика в игре. Снимка нет — нет и рамки.
+// small — прошлые машины в окне пилота: карточка открывает окно машины, под снимком сезоны
+const carPhoto = (e, small = '') => {
+  const name = CHAMPS[champ].cars?.[e?.num];
+  if (!name) return '';
+  const c = carColor(e), tag = small ? 'a' : 'figure';
+  return `<${tag} class="snap${small ? ' snap-s' : ''}${lightHex(c) ? ' snap-lt' : ''}" style="--c:${c}"${small ? ` href="#" data-car="${esc(e.num)}"` : ''}><span class="snap-in">
+    <b class="snap-name">${esc(name)}</b>
+    <span class="snap-pic"><img src="cars/${champ}/${encodeURIComponent(e.num)}.webp" width="1400" height="420" alt="Машина #${esc(e.num)}, ${esc(e.team)}" onerror="this.closest('.snap').remove()"></span>
+    ${small ? `<span class="snap-sub">${small}</span>` : `<img class="snap-logo" src="champs/${champ}.webp" width="480" height="260" alt="">`}
+  </span></${tag}>`;
+};
 const teamLogo = (team, color) => {
   const file = DATA.teamInfo.get(team)?.logo, [src, ...next] = file ? logoSrcs(file) : [];
   return `<span class="tl${src ? '' : ' noimg'}" title="${esc(team)}">${src ? `<img class="tl-img" src="${esc(src)}" data-next="${esc(next.join('|'))}" alt="${esc(team)}" loading="lazy" onerror="teamImgFail(this)">` : ''}${teamBadge(team, color)}</span>`;
@@ -1159,6 +1180,7 @@ function openCar(num) {
   const cols = [...charterDates, ...(hasNext ? [NEXT] : [])];
   showDialog(`
     <div class="dhead" style="--c:${carColor(curE)}"><p class="eyebrow">Машина · ${makerLogo(curE.maker)} · ${curE.full ? 'фулл-тайм' : 'без чартера'} · ${scopeLabel()}</p><h2 class="dtitle tl-title">${door(num, carColor(curE), 'xl', `<span class="bignum">#${esc(num)}</span>`)} ${teamLogo(curE.team, carColor(curE))}${tlink(curE.team, teamName(curE.team), carColor(curE))}</h2></div>
+    ${carPhoto(curE)}
     ${statTiles(statsOf(rows))}
     <h3>По сезонам</h3>
     ${timeline(cols.map(c => {
@@ -1187,9 +1209,13 @@ function openPilot(who) {
   const pens = my.filter(r => r.penalty);
   const cols = [...charterDates, ...(hasNext ? [NEXT] : [])];
   const car = lastCar(who);
+  // прошлые машины: все, на которых пилот ездил, кроме нынешней; один номер — одна карточка со всеми его сезонами
+  const past = [...Map.groupBy(seasons.map(s => ({ s, e: chOf(who, s.date) })).filter(x => x.e && x.e.num !== car?.num).reverse(), x => x.e.num).values()]
+    .map(xs => carPhoto(xs[0].e, `${xs.length > 1 ? 'Сезоны' : 'Сезон'} ${xs.map(x => x.s.n).reverse().join(', ')}`)).join('');
   showDialog(`
     <div class="dhead" style="--c:${car ? carColor(car) : 'var(--line-off)'}">
       <h2 class="dtitle tl-title">${car ? door(car.num, carColor(car), 'xl', '') : ''}<span>${esc(nm(who))} ${titles[who] ? CUP.repeat(titles[who]) : ''}</span></h2>${DATA.pilots.has(who) ? `<button class="btn-cmp" data-cmp="${esc(who)}|${esc((V.standings.find(d => d.who !== who) || {}).who ?? '')}">Сравнить</button>` : ''}</div>
+    ${carPhoto(car)}
     ${statTiles(st, tile('Титулы', titles[who] || 0, `идеальных гонок: ${st.perfect}`, true))}
     <h3>Карьера</h3>
     ${timeline(cols.map(c => {
@@ -1201,6 +1227,7 @@ function openPilot(who) {
       sub: e ? `${door(e.num, carColor(e), 's', '#' + esc(e.num))} ${tlink(e.team, undefined, carColor(e))} ${makerLogo(e.maker)}` : d ? 'без чартера' : ''
     };
   }).filter(i => !i.empty))}
+    ${past ? `<h3>Прошлые машины</h3><div class="snaps">${past}</div>` : ''}
     ${!st.starts && seasonOf() ? emptyState(`В сезоне ${seasonOf().n} не выступал`, 'Выберите «Все сезоны» или другой сезон, чтобы увидеть результаты') : ''}
     ${my.length ? pilotRaces(my) : ''}
     ${pens.length ? `<h3>Штрафы</h3><ul class="plain">${pens.map(r => `<li>${rlink(r.race)} ${esc(dm(r.race.date))}: −${r.penalty} (финиш ${r.origPos} → ${r.pos})${r.penaltyNote ? ` — ${esc(r.penaltyNote)}` : ''}</li>`).join('')}</ul>` : ''}
