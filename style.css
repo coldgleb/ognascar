@@ -843,3 +843,8 @@ a.snap-s:hover { transform: none; }
   .snap-cap b { font-size: 13px; }
   .snap-cap > span { flex-basis: 100%; margin: 0; font-size: 12px; }
 }
+
+/* небольшие плашки лежат чуть наклонно и выравниваются под курсором, как снимки машин (.snap-s) */
+.tile, .pchip.big, .tl-item, .grid > .card { transform: rotate(-.8deg); }
+:is(.tile, .pchip.big, .tl-item, .grid > .card):nth-child(even) { transform: rotate(.7deg); }
+:is(.tile, .pchip.big, .tl-item, .grid > .card):hover { transform: none; }
