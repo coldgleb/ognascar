@@ -98,17 +98,18 @@ function teamImgFail(img) {
 const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
   ? `<span class="door door-${size}" style="--c:${color}" ${attr}><img src="numbers/${champ}/${encodeURIComponent(n)}.webp" alt="#${esc(n)}" onload="this.parentNode.classList.add('ok')" onerror="this.parentNode.classList.add('noimg')"><b aria-hidden="true">#${esc(n)}</b></span>`
   : old;
-// Снимок машины с раскраской в рамке, как карточка гонщика в игре. Снимка нет — нет и рамки.
+// Снимок машины с раскраской в рамке, как карточка гонщика в игре. Файла нет — большая рамка убирается, маленькая остаётся с подписью.
 // team — подписать команду (в окне пилота её нет в шапке)
-// small — прошлые машины в окне пилота: карточка открывает окно машины, под снимком сезоны
-const carPhoto = (e, { team = false, small = '' } = {}) => {
+// small — маленькая карточка, открывает окно машины; значение — подпись под снимком (сезоны, пилот)
+// free — на машине никто не ездит: снимок бледнее
+const carPhoto = (e, { team = false, small = '', free = false } = {}) => {
   if (!e || !CHAMPS[champ].carPics) return '';
   const sponsor = CHAMPS[champ].cars[e.num], name = `${sponsor || e.team} ${e.maker}`.trim();
   const own = team && sponsor ? e.team : ''; // без спонсора команда уже стоит в названии
   const c = carColor(e), tag = small ? 'a' : 'figure';
-  return `<${tag} class="snap${small ? ' snap-s' : ''}${lightHex(c) ? ' snap-lt' : ''}" style="--c:${c}"${small ? ` href="#" data-car="${esc(e.num)}"` : ''}><span class="snap-in">
+  return `<${tag} class="snap${small ? ' snap-s' : ''}${free ? ' snap-free' : ''}${lightHex(c) ? ' snap-lt' : ''}" style="--c:${c}"${small ? ` href="#" data-car="${esc(e.num)}"` : ''}><span class="snap-in">
     <b class="snap-name">${esc(name)}</b>
-    <span class="snap-pic"><img src="cars/${champ}/${encodeURIComponent(e.num)}.webp" width="1400" height="420" alt="Машина #${esc(e.num)}, ${esc(e.team)}" onerror="this.closest('.snap').remove()"></span>
+    <span class="snap-pic"><img src="cars/${champ}/${encodeURIComponent(e.num)}.webp" width="1400" height="420" alt="Машина #${esc(e.num)}, ${esc(e.team)}" onerror="${small ? "this.style.visibility = 'hidden'" : "this.closest('.snap').remove()"}"></span>
     ${small ? '' : `<img class="snap-logo" src="champs/${champ}.webp" width="480" height="260" alt="">`}${own ? `<span class="snap-team">${esc(own)}</span>` : ''}${small ? `<span class="snap-sub">${small}</span>` : ''}
   </span></${tag}>`;
 };
@@ -1030,6 +1031,15 @@ function openTeam(name) {
   const chip = w => { const s = statsOf(rows.filter(r => r.who === w)); return `<a href="#" class="pchip big${nowSet.has(w) ? '' : ' past'}" data-pilot="${esc(w)}">${esc(nm(w))}<small>${s.starts ? `${s.pts} очк. · ${s.wins} поб.` : 'стартов пока нет'}</small></a>`; };
   const titles = seasons.filter(s => !s.live && s.champs.some(w => chOf(w, s.date)?.team === name));
   const cols = [...DATA.charterDates, ...(DATA.hasNext ? [NEXT] : [])];
+  // карточки со снимками: все номера команды, и свободные; пилот — выбранного сезона, иначе последнего
+  const photos = () => [...new Set(t.entries.map(e => e.num))].sort((a, b) => a - b).map(n => {
+    const es = t.entries.filter(e => e.num === n), at = seasonOf()?.date ?? lastDate;
+    const now = es.find(e => e.on[at] && e.driver), s = statsOf(rows.filter(r => r.ch.num === n));
+    return carPhoto(now || es[0], {
+      free: !now,
+      small: `<span class="snap-cap"><b>${now ? esc(nm(now.driver)) : 'Свободно'}</b>${ftBadge(es.find(e => e.full))}${s.best ? `<span>лучший финиш P${s.best.pos} (×${s.bestCount})</span>` : ''}</span>`,
+    });
+  }).join('');
   showDialog(`
     <div class="dhead" style="--c:${t.color}"><p class="eyebrow">Команда · ${[...t.makers].map(makerLogo).join(' ')} · ${scopeLabel()}</p><h2 class="dtitle tl-title">${teamLogo(t.name)}${esc(t.name)}</h2></div>
     ${statTiles(statsOf(rows), tile('Титулы пилотов', titles.length, titles.map(s => `${s.champs.filter(w => chOf(w, s.date)?.team === name).map(w => esc(nm(w))).join(', ')} (${esc(dm(s.date))})`).join(', ') || 'пока без титулов', true))}
@@ -1037,7 +1047,7 @@ function openTeam(name) {
     <div class="chiprow">${[...nowSet].map(chip).join('')}</div>
     ${who.some(w => !nowSet.has(w)) ? `<p class="mini-label">Раньше</p><div class="chiprow">${who.filter(w => !nowSet.has(w)).map(chip).join('')}</div>` : ''}
     <h3>Машины</h3>
-    <div class="cars">${nums.map(n => {
+    ${CHAMPS[champ].carPics ? `<div class="snaps snaps-team">${photos()}</div>` : `<div class="cars">${nums.map(n => {
     const s = statsOf(scopeRows(t.rows.filter(r => r.ch.num === n)));
     const ft = t.entries.find(x => x.num === n && x.full);
     return `<div class="carcard" style="--c:${numColor(t.entries, n)}"><a href="#" class="carnum" data-car="${esc(n)}">${door(n, numColor(t.entries, n), 'l', `<span>#${esc(n)}</span>`)}${ftBadge(ft)}</a>
@@ -1046,7 +1056,7 @@ function openTeam(name) {
       return `<span class="mt${c === cur ? ' sel' : ''}${e?.driver ? '' : ' empty'}"${c !== NEXT ? ` data-at="${esc(c)}"` : ''}${e?.driver ? ` data-pilot="${esc(e.driver)}"` : ''} ${tipAttr([c === NEXT ? 'След. сезон' : `Сезон ${seasons.find(x => x.date === c)?.n ?? ''} · ${c}`, e?.driver ? nm(e.driver) : 'свободен', d && `P${d.rank} · ${d.pts} очк.`])}><small>${c === NEXT ? 'след.' : 'С' + (seasons.find(x => x.date === c)?.n ?? '')}</small> ${e?.driver ? esc(nm(e.driver)) : '—'}</span>`;
     }).join('')}</div>
         <div class="carbest">${s.best ? `Лучший финиш: <b>P${s.best.pos}</b> — ${plink(s.best.who)}, ${esc(raceName(s.best.race))}` : '<span class="muted">В этом сезоне на ней не выезжали</span>'}</div></div>`;
-  }).join('')}</div>
+  }).join('')}</div>`}
     <h3>Командный зачёт по сезонам</h3>
     <div class="scroll"><table class="data"><thead><tr><th data-best="none">Сезон</th><th class="r" data-best="none">Место</th><th class="r" data-best="none">Очки</th><th class="r">Победы</th><th data-best="none">Пилоты</th></tr></thead><tbody>
     ${seasons.map(s => {
