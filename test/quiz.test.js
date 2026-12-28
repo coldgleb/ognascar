@@ -42,6 +42,23 @@ test('без гонок остаются только вопросы, котор
   assert.ok(list.every(q => ['pic', 'sponsor'].includes(q.kind)));
 });
 
+test('трассы: лучший круг, среднее место и первая победа', () => {
+  // Дейтона: гонки 1 и 3; лучший круг в гонке 1 у Петра (29.50), круг Олега не записан
+  const results = BOOK.results.replace('1,3,TRUE,oleg,0,Авария,', '1,3,FALSE,oleg,0,100200,3100');
+  const data = season({ results });
+  const lap = find(data, 'tracklap');
+  assert.deepEqual(lap.map(q => [q.id, q.right]), [['13|tracklap|Daytona', 'Пётр']]);
+  assert.match(lap[0].fact, /29\.50/);
+  // Дейтона: Иван 1 и 1, Пётр 2 и 3, Олег 3 и 2
+  assert.equal(find(data, 'trackavg').find(q => q.id.endsWith('Daytona')).right, 'Иван (Ваня)');
+  // трасс всего две, на три варианта их не хватает
+  assert.deepEqual(find(data, 'firsttrack'), []);
+  const tracks = BOOK.tracks + '\n3,Texas,,', stages = BOOK.stages.replace('10/09/2026,1,Daytona,TRUE,,Daytona', '10/09/2026,1,Texas,TRUE,,Texas').replace('2,Bristol,FALSE', '2,Bristol,TRUE');
+  const first = find(season({ tracks, stages }), 'firsttrack');
+  assert.equal(first.find(q => q.id.endsWith('ivan')).right, 'Daytona');
+  assert.equal(first.find(q => q.id.endsWith('petr')).right, 'Bristol');
+});
+
 test('заданные вопросы не повторяются, пока есть новые; вариантов ровно три', () => {
   const list = quizQuestions(season(), '13'), seen = [];
   for (const _ of list) {

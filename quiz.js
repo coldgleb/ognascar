@@ -88,6 +88,22 @@ function quizQuestions(D, c) {
   most('trackdnf', '', 'На какой трассе больше всего сходов?', places.map(p => [trackRu(p), at(p).flatMap(s => s.rows).filter(r => r.dnf).length]), (v, t) => `${t}: ${n(v, 'сход', 'схода', 'сходов')}`, { min: 2 });
   most('tracktop', '', 'На какой трассе гонялись чаще всего?', places.map(p => [trackRu(p), at(p).length]), race, { min: 2 });
   for (const p of places) most('trackwins', p, `Кто чаще всех побеждал на трассе ${trackRu(p)}?`, pilots(d => at(p).filter(s => s.rows.some(r => r.who === d.who && r.pos === 1)).length), v => `${n(v, 'победа', 'победы', 'побед')} в ${n(at(p).length, 'гонке', 'гонках', 'гонках')}`, { min: 2 });
+  for (const p of places) {
+    const here = w => at(p).flatMap(s => s.rows).filter(r => r.who === w);
+    // среднее место: ездили туда хотя бы дважды, и пилот пропустил не больше половины гонок
+    const total = at(p).length, need = Math.max(2, Math.ceil(total / 2));
+    if (total > 1) most('trackavg', p, `У кого лучшее среднее место на трассе ${trackRu(p)}, если стартов там не меньше ${need}?`, pilots(d => { const r = here(d.who); return r.length >= need ? +(r.reduce((a, x) => a + x.pos, 0) / r.length).toFixed(1) : null; }), v => `В среднем ${v.toFixed(1)}, гонок там было ${total}`, { asc: true });
+    // рекорд круга — как в разделе «Трассы»: по всем гонкам, вместе с внезачётными
+    const laps = D.list.filter(s => s.place === p).flatMap(s => s.rows).filter(r => r.lap != null);
+    most('tracklap', p, `Кто показал лучший круг на трассе ${trackRu(p)}?`, pilots(d => { const l = laps.filter(r => r.who === d.who).map(r => r.lap); return l.length ? Math.min(...l) : null; }), v => `Круг за ${fmtTime(v)}`, { asc: true });
+  }
+  for (const d of st) {
+    const first = of(d.who).find(r => r.pos === 1)?.race;
+    if (!first?.place) continue;
+    // неверные: сначала трассы, где пилот побеждал позже, потом остальные, где ездил
+    const won = shuffle(of(d.who).filter(r => r.pos === 1).map(r => r.race.place)), rode = shuffle(of(d.who).map(r => r.race.place));
+    add('firsttrack', d.who, { q: `На какой трассе ${name(d.who)} выиграл первую гонку?`, right: trackRu(first.place), wrong: [...won, ...rode].filter(Boolean).map(trackRu), fact: d.wins > 1 ? `Это было ${dm(first.date)}, всего ${n(d.wins, 'победа', 'победы', 'побед')}` : `Это было ${dm(first.date)}, пока победа единственная` });
+  }
   // самый плотный финиш: по времени первых двух; гонки со штрафами порядок меняют — их не берём
   const finishes = races.filter(s => !s.penalties.length).map(s => {
     const [a, b] = s.rows, gap = a && b && !a.dnf && !b.dnf ? b.gap ?? (a.time != null && b.time != null ? b.time - a.time : null) : null;
