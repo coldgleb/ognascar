@@ -132,30 +132,11 @@ function pickQuestion(list, seen = []) {
   state = { day: '', right: 0, seen: [], ...state };
   const save = () => { try { store.setItem(KEY, JSON.stringify(state)); } catch { } };
   const h = readHash();
-  // Вопрос на следующий визит готовим заранее, когда страница уже загрузилась: тогда он появится сразу, без ожидания таблиц.
-  // Готовый вопрос по открытой книге обновляем при каждом визите — после новых гонок ответ мог измениться
-  const random = () => shuffle(Object.keys(CHAMPS))[0];
-  async function prepare() {
-    try {
-      const open = champ;
-      await (cache[open] ?? loadBook(open));
-      const c = state.next?.c ?? random();
-      if (state.next && !cache[c]) return;
-      const next = pickQuestion(quizQuestions(cache[c] ?? await loadBook(c), c), state.seen);
-      if (!next) return;
-      if (next.repeat) state.seen = state.seen.filter(id => !id.startsWith(c + '|')); // вопросы кончились — новый круг
-      const { id, q, right, fact, pic, options } = next;
-      state.next = { c, id, q, right, fact, pic, options };
-      save();
-      if (pic) new Image().src = pic; // снимок — в кэш браузера
-    } catch (e) { console.warn('Вопрос на следующий раз не готов:', e); }
-  }
-  if (!forced && (state.day === today || MODAL_KEYS.some(k => h[k]))) return void prepare(); // уже был сегодня или открыли ссылку на пилота, гонку и т. п.
+  if (!forced && (state.day === today || MODAL_KEYS.some(k => h[k]))) return; // уже был сегодня или открыли ссылку на пилота, гонку и т. п.
 
   const el = document.getElementById('quiz'), $ = s => el.querySelector(s);
   if (!el?.showModal) return;
-  const ready = CHAMPS[state.next?.c] && state.next.options?.length === 3 ? state.next : null;
-  const c = ready?.c ?? champ; // заготовки нет (первый вход) — вопрос по открытому чемпионату: его книга и так грузится
+  const ids = Object.keys(CHAMPS), c = ids[Math.floor(Math.random() * ids.length)];
   const ring = $('.q-ring'), KEYS = { ArrowLeft: 0, ArrowUp: 1, ArrowRight: 2 };
   let q = null, phase = 'load', raf = 0;
 
@@ -176,22 +157,19 @@ function pickQuestion(list, seen = []) {
   function close() {
     if (phase === 'done') return;
     phase = 'done';
-    if (!q) prepare(); // закрыли, не дождавшись вопроса, — пусть будет готов к следующему разу
     cancelAnimationFrame(raf);
     el.classList.add('bye');
     setTimeout(() => el.close(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250);
   }
   const spent = () => { state.day = today; save(); };
 
-  function ask(question) {
+  function ask(list) {
     if (phase !== 'load') return;
-    q = question;
+    q = pickQuestion(list, state.seen);
     if (!q) return close();
     phase = 'ask';
-    state.seen = [...state.seen, q.id];
-    state.next = null;
+    state.seen = q.repeat ? [...state.seen.filter(id => !list.some(x => x.id === id)), q.id] : [...state.seen, q.id];
     spent();
-    prepare();
     $('.q-text').textContent = q.q;
     if (q.pic) { const i = $('.q-pic'); i.onerror = () => i.hidden = true; i.src = q.pic; i.hidden = false; }
     el.querySelectorAll('.q-opt').forEach((b, i) => b.querySelector('b').textContent = q.options[i]);
@@ -201,9 +179,6 @@ function pickQuestion(list, seen = []) {
   function answer(i) {
     if (phase !== 'ask') return;
     phase = 'result';
-    // заготовка могла устареть: если книга уже пришла, ответ сверяем с ней
-    const now = q === ready && cache[c] && quizQuestions(cache[c], c).find(x => x.id === q.id);
-    if (now && q.options.includes(now.right)) q = { ...q, right: now.right, fact: now.fact };
     const ok = q.options[i] === q.right;
     if (ok) { state.right++; save(); }
     el.querySelectorAll('.q-opt').forEach((b, k) => { b.disabled = true; b.classList.add(q.options[k] === q.right ? 'right' : k === i ? 'miss' : 'dim'); });
@@ -237,7 +212,6 @@ function pickQuestion(list, seen = []) {
   $('.q-logo').alt = CHAMPS[c].title;
   el.showModal();
   el.focus();
-  if (ready) return ask(ready);
   setTimeout(() => { if (phase === 'load') close(); }, QUIZ.wait * 1000);
-  Promise.resolve(cache[c] ?? loadBook(c)).then(D => ask(pickQuestion(quizQuestions(D, c), state.seen))).catch(e => { console.error(e); if (phase === 'load') close(); });
+  (cache[c] ? Promise.resolve(cache[c]) : loadBook(c)).then(D => ask(quizQuestions(D, c))).catch(e => { console.error(e); if (phase === 'load') close(); });
 })();
