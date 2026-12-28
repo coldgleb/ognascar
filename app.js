@@ -123,7 +123,7 @@ const teamBadge = (team, color = teamStyle(team).color) => {
   const fg = lightHex(color) ? '#141414' : '#ffffff';
   return `<svg class="tlogo" viewBox="0 0 40 40" role="img" aria-label="${esc(team)}"><title>${esc(team)}</title>` +
     `<rect width="40" height="40" fill="${color}"/><path d="M27 0h7L16 40H9z" fill="${fg}" opacity=".14"/>` +
-    `<text x="20" y="${mono.length > 2 ? 25 : 26.5}" text-anchor="middle" font-family="Arimo, Helvetica, Arial, sans-serif" font-weight="700" font-size="${mono.length > 2 ? 14 : 18}" fill="${fg}">${mono}</text></svg>`;
+    `<text x="20" y="${mono.length > 2 ? 25 : 26.5}" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="${mono.length > 2 ? 14 : 18}" fill="${fg}">${mono}</text></svg>`;
 };
 const MAKER_VAR = { Ford: '--s1', Chevrolet: '--s4', Toyota: '--s8' }; // Ford синий, Chevrolet жёлтый, Toyota красный
 // Логотипы марок — Simple Icons (jsdelivr), окрашиваются маской в цвет марки
@@ -1115,7 +1115,7 @@ after.makers = () => {
     maintainAspectRatio: false, animation: false,
     plugins: { legend: { position: 'top', align: 'start', labels: { color: css('--text-2'), boxWidth: 12, boxHeight: 12, borderRadius: 0, generateLabels: ch => ch.data.datasets.map((d, i) => ({ text: d.label, fillStyle: css(MAKER_VAR[d.label] || '--line-off'), strokeStyle: 'transparent', lineWidth: 0, datasetIndex: i, hidden: !ch.isDatasetVisible(i), fontColor: css('--text-2'), borderRadius: 0 })) } }, tooltip: extra },
     scales: {
-      x: { grid: { display: false }, ticks: { color: i => seasons[i.index]?.key === cur ? css('--text') : css('--text-2'), font: i => ({ weight: seasons[i.index]?.key === cur ? '700' : '400' }) } },
+      x: { grid: { display: false }, ticks: { color: i => seasons[i.index]?.key === cur ? css('--text') : css('--text-2'), font: i => ({ weight: seasons[i.index]?.key === cur ? '700' : '450' }) } },
       y: { grid: { color: css('--grid') }, border: { display: false }, ticks: { color: css('--muted'), precision: 0, callback: title } }
     },
   });
