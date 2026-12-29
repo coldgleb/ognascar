@@ -3,11 +3,10 @@ const GIDS = { results: 0, points: 1648388688, charters: 2087979315, drivers: 71
 // Чемпионаты: у каждого своя книга, статистика не смешивается.
 // numbers — есть рисованные номера: numbers/<чемпионат>/<номер>.webp
 // logos — папка с логотипами команд этого сезона: logos/<logos>/
-// cars — спонсорские названия машин, подпись на снимке вместе с маркой: «M&M's Toyota»; номера нет в списке (машина без спонсора) — название команды
-// carPics — есть снимки машин: cars/<чемпионат>/<номер>.webp
+// cars — спонсорские названия машин, подпись на снимке вместе с маркой: «M&M's Toyota»; снимки — cars/<чемпионат>/<номер>.webp; номера нет в списке (машина без спонсора) — название команды
 // yearDates — даты в книге с годом (ДД/ММ/ГГГГ): колонки чартеров без года — остатки старой книги, не сезоны
 const CHAMPS = {
-  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true, logos: 2013, carPics: true, cars: {
+  13: { title: 'NASCAR 13', sheet: '17L0NPGkDfsw8gcdUOJYMxr9E9AZLnsYIZ2iqaxjtf48', gids: { ...GIDS, teams: 780066787 }, yearDates: true, numbers: true, logos: 2013, cars: {
     '07': 'Speed Energy', 1: "McDonald's", 2: 'Miller Lite', 5: 'Farmers Insurance', 6: 'EcoBoost', 7: 'Florida Lottery', 9: 'DeWalt',
     10: 'GoDaddy', 11: 'FedEx Express', 12: 'SKF', 13: 'GEICO', 14: 'Bass Pro Shops / Mobil 1', 15: 'Peak / 5-hour Energy', 16: '3M',
     17: 'Best Buy', 18: "M&M's", 20: 'Dollar General', 21: 'Motorcraft / Quick Lane', 22: 'Shell / Pennzoil', 24: 'Drive to End Hunger', 27: 'Menards',
@@ -17,12 +16,13 @@ const CHAMPS = {
     95: 'Dish', 98: 'K-Love', 99: 'Fastenal',
   } },
   15: { title: 'NASCAR 15', sheet: '1tU9nmUWE7VytROzZ7hfFBosGr688D_T6j00x1pvEHC8', gids: { ...GIDS, teams: 1973256295 }, numbers: true, logos: 2015, cars: {
-    1: "McDonald's", 2: 'Miller Lite', 3: 'Dow', 4: "Jimmy John's", 5: 'Farmers Insurance', 6: 'AdvoCare', 7: 'Nikko / Toy State', 9: 'Medallion Bank',
-    10: 'GoDaddy', 11: 'FedEx', 13: 'GEICO', 14: 'Bass Pro Shops / Mobil 1', 15: '5-hour Energy', 16: 'Ortho', 17: 'Zest', 18: "M&M's Crispy", 19: 'Arris',
-    20: 'Dollar General', 21: 'Motorcraft / Quick Lane', 22: 'Shell / Pennzoil', 23: 'Dr Pepper', 24: '3M', 25: 'NAPA Auto Parts', 26: 'Maxim Fantasy Sports',
-    27: 'Menards', 31: 'Caterpillar', 32: 'CorvetteParts.net', 33: 'Cheerios', 34: 'CSX Play It Safe', 35: 'Rinnai', 38: "Love's Travel Stops",
-    41: 'Haas Automation', 42: 'Target', 43: 'Smithfield', 46: 'Pilot Flying J', 47: "Kingsford / Bush's Beans", 48: "Lowe's", 51: 'Brandt',
-    55: "Aaron's Dream Machine", 66: 'LandCastle Title', 78: 'Furniture Row / Denver Mattress', 88: 'Nationwide', 95: 'Thrivent Financial', 98: 'Curb Records',
+    1: "McDonald's", 2: 'Miller Lite', 3: 'Dow', 4: "Jimmy John's", 5: 'Farmers Insurance', 6: 'AdvoCare', 7: 'DOC360', 9: 'Medallion Bank',
+    10: 'GoDaddy', 11: 'FedEx Express', 13: 'GEICO', 14: 'Mobil 1 / Bass Pro Shops', 15: '5-hour Energy', 16: 'Ortho Bug B Gon', 17: 'Fastenal',
+    18: "M&M's Crispy", 19: 'Arris', 20: 'Dollar General', 21: 'Motorcraft / Quick Lane', 22: 'Autotrader', 23: 'Dr Pepper', 24: 'Drive to End Hunger',
+    25: 'NAPA Auto Parts', 26: 'Maxim Fantasy Sports', 27: 'Menards', 31: 'Caterpillar', 32: 'C&J Energy Services', 33: 'Cheerios / Kroger', 34: 'KFC',
+    35: 'Speed Stick GEAR', 38: "Love's Travel Stops", 41: 'Haas Automation', 42: 'Target', 43: 'Smithfield', 46: 'Pilot Flying J',
+    47: 'USO Honoring Our Heroes', 48: "Lowe's", 51: 'Brandt', 55: "Aaron's Dream Machine", 66: 'CareHere / Hyatt Place',
+    78: 'Furniture Row / Denver Mattress', 88: 'Nationwide', 95: 'Thrivent Financial', 98: 'Hampton Inn',
   } },
 };
 const DEFAULT_CHAMP = '13', LEGACY_CHAMP = '15'; // ссылки без «c» сделаны, когда был только NASCAR 15
@@ -103,7 +103,7 @@ const door = (n, color, size, old, attr = '') => CHAMPS[champ].numbers
 // small — маленькая карточка, открывает окно машины; значение — подпись под снимком (сезоны, пилот)
 // free — на машине никто не ездит: снимок бледнее
 const carPhoto = (e, { team = false, small = '', free = false } = {}) => {
-  if (!e || !CHAMPS[champ].carPics) return '';
+  if (!e || !CHAMPS[champ].cars) return '';
   const sponsor = CHAMPS[champ].cars[e.num], name = `${sponsor || e.team} ${e.maker}`.trim();
   const own = team && sponsor ? e.team : ''; // без спонсора команда уже стоит в названии
   const c = carColor(e), tag = small ? 'a' : 'figure';
@@ -1025,19 +1025,17 @@ function openTeam(name) {
   const t = DATA.teams.get(name);
   const { seasons, lastDate, rank } = DATA;
   const rows = scopeRows(t.rows);
-  const nums = [...new Set(t.entries.map(e => e.num))].filter(n => t.entries.some(e => e.num === n && e.driver));
   const who = [...new Set([...t.rows.map(r => r.who), ...t.entries.filter(e => e.driver).map(e => e.driver)])];
   const nowSet = new Set(t.entries.filter(e => e.on[lastDate] || e.on[NEXT]).map(e => e.driver).filter(Boolean));
   const chip = w => { const s = statsOf(rows.filter(r => r.who === w)); return `<a href="#" class="pchip big${nowSet.has(w) ? '' : ' past'}" data-pilot="${esc(w)}">${esc(nm(w))}<small>${s.starts ? `${s.pts} очк. · ${s.wins} поб.` : 'стартов пока нет'}</small></a>`; };
   const titles = seasons.filter(s => !s.live && s.champs.some(w => chOf(w, s.date)?.team === name));
-  const cols = [...DATA.charterDates, ...(DATA.hasNext ? [NEXT] : [])];
   // карточки со снимками: все номера команды, и свободные; пилот — выбранного сезона, иначе последнего
-  const photos = () => [...new Set(t.entries.map(e => e.num))].sort((a, b) => a - b).map(n => {
+  const photos = [...new Set(t.entries.map(e => e.num))].sort((a, b) => a - b).map(n => {
     const es = t.entries.filter(e => e.num === n), at = seasonOf()?.date ?? lastDate;
     const now = es.find(e => e.on[at] && e.driver), s = statsOf(rows.filter(r => r.ch.num === n));
     return carPhoto(now || es[0], {
       free: !now,
-      small: `<span class="snap-cap"><b>${now ? esc(nm(now.driver)) : 'Свободно'}</b>${ftBadge(es.find(e => e.full))}${s.best ? `<span>лучший финиш P${s.best.pos} (×${s.bestCount})</span>` : ''}</span>`,
+      small: `<span class="snap-cap"><b>${now ? esc(nm(now.driver)) : 'Свободно'}</b>${ftBadge(now || es.find(e => e.full))}${s.best ? `<span>лучший финиш P${s.best.pos} (×${s.bestCount})</span>` : ''}</span>`,
     });
   }).join('');
   showDialog(`
@@ -1047,16 +1045,7 @@ function openTeam(name) {
     <div class="chiprow">${[...nowSet].map(chip).join('')}</div>
     ${who.some(w => !nowSet.has(w)) ? `<p class="mini-label">Раньше</p><div class="chiprow">${who.filter(w => !nowSet.has(w)).map(chip).join('')}</div>` : ''}
     <h3>Машины</h3>
-    ${CHAMPS[champ].carPics ? `<div class="snaps snaps-team">${photos()}</div>` : `<div class="cars">${nums.map(n => {
-    const s = statsOf(scopeRows(t.rows.filter(r => r.ch.num === n)));
-    const ft = t.entries.find(x => x.num === n && x.full);
-    return `<div class="carcard" style="--c:${numColor(t.entries, n)}"><a href="#" class="carnum" data-car="${esc(n)}">${door(n, numColor(t.entries, n), 'l', `<span>#${esc(n)}</span>`)}${ftBadge(ft)}</a>
-        <div class="mini-tl">${cols.map(c => {
-      const e = t.entries.find(x => x.num === n && x.on[c]); const d = e?.driver && rank[c]?.[e.driver];
-      return `<span class="mt${c === cur ? ' sel' : ''}${e?.driver ? '' : ' empty'}"${c !== NEXT ? ` data-at="${esc(c)}"` : ''}${e?.driver ? ` data-pilot="${esc(e.driver)}"` : ''} ${tipAttr([c === NEXT ? 'След. сезон' : `Сезон ${seasons.find(x => x.date === c)?.n ?? ''} · ${c}`, e?.driver ? nm(e.driver) : 'свободен', d && `P${d.rank} · ${d.pts} очк.`])}><small>${c === NEXT ? 'след.' : 'С' + (seasons.find(x => x.date === c)?.n ?? '')}</small> ${e?.driver ? esc(nm(e.driver)) : '—'}</span>`;
-    }).join('')}</div>
-        <div class="carbest">${s.best ? `Лучший финиш: <b>P${s.best.pos}</b> — ${plink(s.best.who)}, ${esc(raceName(s.best.race))}` : '<span class="muted">В этом сезоне на ней не выезжали</span>'}</div></div>`;
-  }).join('')}</div>`}
+    <div class="snaps snaps-team">${photos}</div>
     <h3>Командный зачёт по сезонам</h3>
     <div class="scroll"><table class="data"><thead><tr><th data-best="none">Сезон</th><th class="r" data-best="none">Место</th><th class="r" data-best="none">Очки</th><th class="r">Победы</th><th data-best="none">Пилоты</th></tr></thead><tbody>
     ${seasons.map(s => {
