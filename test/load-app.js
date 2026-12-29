@@ -11,16 +11,20 @@ const stub = new Proxy(function () { }, {
 
 Object.assign(globalThis, {
   window: stub, document: stub, matchMedia: () => stub, addEventListener: () => { },
-  location: { hash: '', href: '' }, history: stub, localStorage: stub,
+  // адрес — ссылка на окно пилота: с ней вопрос при входе (quiz.js) не показывается
+  location: { hash: '#pilot=-', href: '', search: '' }, history: stub, localStorage: stub,
   fetch: () => new Promise(() => { }),
 });
 
-const file = path.join(__dirname, '..', 'app.js');
-vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
+// quiz.js на странице подключён сразу после app.js
+for (const name of ['app.js', 'quiz.js']) {
+  const file = path.join(__dirname, '..', name);
+  vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
+}
 
 // const и function верхнего уровня app.js видны следующим скриптам того же контекста
 module.exports = vm.runInThisContext(`({
-  CHAMPS, parseCSV, sheetRows, parseTime, parse, build, statsOf, rankAll,
+  CHAMPS, parseCSV, sheetRows, parseTime, parse, build, statsOf, rankAll, quizQuestions, pickQuestion, TRACK_FACTS, TRACK_INFO,
   // разметка раздела для данных data и сезона key ('all' — все сезоны)
   show: (view, data, key) => { DATA = data; cur = key; V = seasonOf() || DATA.all; return { viewRecords, viewSeasons, pilotsTable }[view](); },
 })`);

@@ -123,7 +123,7 @@ const teamBadge = (team, color = teamStyle(team).color) => {
   const fg = lightHex(color) ? '#141414' : '#ffffff';
   return `<svg class="tlogo" viewBox="0 0 40 40" role="img" aria-label="${esc(team)}"><title>${esc(team)}</title>` +
     `<rect width="40" height="40" fill="${color}"/><path d="M27 0h7L16 40H9z" fill="${fg}" opacity=".14"/>` +
-    `<text x="20" y="${mono.length > 2 ? 25 : 26.5}" text-anchor="middle" font-family="Arimo, Helvetica, Arial, sans-serif" font-weight="700" font-size="${mono.length > 2 ? 14 : 18}" fill="${fg}">${mono}</text></svg>`;
+    `<text x="20" y="${mono.length > 2 ? 25 : 26.5}" text-anchor="middle" font-family="Jost, sans-serif" font-weight="700" font-size="${mono.length > 2 ? 14 : 18}" fill="${fg}">${mono}</text></svg>`;
 };
 const MAKER_VAR = { Ford: '--s1', Chevrolet: '--s4', Toyota: '--s8' }; // Ford синий, Chevrolet жёлтый, Toyota красный
 // Логотипы марок — Simple Icons (jsdelivr), окрашиваются маской в цвет марки
@@ -1104,7 +1104,7 @@ after.makers = () => {
     maintainAspectRatio: false, animation: false,
     plugins: { legend: { position: 'top', align: 'start', labels: { color: css('--text-2'), boxWidth: 12, boxHeight: 12, borderRadius: 0, generateLabels: ch => ch.data.datasets.map((d, i) => ({ text: d.label, fillStyle: css(MAKER_VAR[d.label] || '--line-off'), strokeStyle: 'transparent', lineWidth: 0, datasetIndex: i, hidden: !ch.isDatasetVisible(i), fontColor: css('--text-2'), borderRadius: 0 })) } }, tooltip: extra },
     scales: {
-      x: { grid: { display: false }, ticks: { color: i => seasons[i.index]?.key === cur ? css('--text') : css('--text-2'), font: i => ({ weight: seasons[i.index]?.key === cur ? '700' : '400' }) } },
+      x: { grid: { display: false }, ticks: { color: i => seasons[i.index]?.key === cur ? css('--text') : css('--text-2'), font: i => ({ weight: seasons[i.index]?.key === cur ? '700' : '450' }) } },
       y: { grid: { color: css('--grid') }, border: { display: false }, ticks: { color: css('--muted'), precision: 0, callback: title } }
     },
   });
@@ -1525,6 +1525,13 @@ function selectChamp(c) {
   document.getElementById('app').innerHTML = skeleton();
   load();
 }
+// Книга чемпионата → cache; вопрос при входе (quiz.js) и страница могут просить одну и ту же книгу — грузим её один раз
+const books = {};
+const loadBook = c => books[c] ??= (async () => {
+  const { sheet: id, gids } = CHAMPS[c], keys = Object.keys(gids);
+  const sheets = Object.fromEntries((await Promise.all(keys.map(k => sheet(id, gids[k])))).map((s, i) => [keys[i], s]));
+  return cache[c] = build(parse(sheets, CHAMPS[c]));
+})().finally(() => delete books[c]);
 async function load() {
   const c = champ, first = !cache[c];
   if (pending[c]) return; // уже грузится — покажется, когда придёт
@@ -1533,9 +1540,7 @@ async function load() {
   renderHead();
   let error;
   try {
-    const { sheet: id, gids } = CHAMPS[c], keys = Object.keys(gids);
-    const sheets = Object.fromEntries((await Promise.all(keys.map(k => sheet(id, gids[k])))).map((s, i) => [keys[i], s]));
-    cache[c] = build(parse(sheets, CHAMPS[c]));
+    await loadBook(c);
   } catch (e) { console.error(e); error = e; }
   delete pending[c];
   if (c !== champ) return; // пока грузилось, открыли другой чемпионат

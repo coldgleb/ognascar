@@ -26,7 +26,7 @@
   <link rel="preload" href="fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/jost-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script src="vendor/chart-4.4.4.js"></script>
-  <script>Object.assign(Chart.defaults.font, { family: 'Jost, "Century Gothic", sans-serif', size: 14, weight: 500 });</script>
+  <script>Object.assign(Chart.defaults.font, { family: 'Jost, "Century Gothic", sans-serif', size: 14, weight: 550 });</script>
   <script>try { var t = localStorage.getItem('theme'); } catch (e) { } document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
   <!-- версия = время выкладки этой страницы: иначе браузер может взять из кэша стили и скрипт от прошлой версии, и вёрстка разъедется -->
   <script>var ver = '?v=' + (Date.parse(document.lastModified) || 0); document.write('<link rel="stylesheet" href="style.css' + ver + '">');</script>
@@ -92,7 +92,21 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <button id="totop" class="totop" hidden aria-label="Наверх">↑</button>
   <div class="tip" id="tip" role="tooltip" hidden></div>
-  <script>document.write('<script src="app.js' + ver + '"><\/script>');</script>
+  <!-- вопрос при входе, раз в день: quiz.js -->
+  <dialog id="quiz" tabindex="-1" aria-labelledby="quiz-q">
+    <i class="q-flag tl"></i><i class="q-flag tr"></i><i class="q-flag bl"></i><i class="q-flag br"></i>
+    <div class="q-in">
+      <div class="q-head"><img class="q-logo" width="480" height="260" alt=""></div>
+      <div class="q-ask"><p class="q-text" id="quiz-q" aria-live="polite">Загрузка…</p><img class="q-pic" width="1400" height="420" alt="Машина с раскраской" hidden></div>
+      <div class="q-opts"><button class="q-opt"><b></b><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></i></button><button class="q-opt"><b></b><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 11l7-7 7 7"/></svg></i></button><button class="q-opt"><b></b><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></i></button></div>
+      <div class="q-foot">
+        <div class="q-res" role="status"><p class="q-word"></p><p class="q-fact"></p><p class="q-score"></p></div>
+        <div class="q-ring" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><circle class="q-arc" cx="32" cy="32" r="28" pathLength="1"/></svg><span class="q-sec"></span></div>
+        <button class="q-skip"><span>Пропустить</span><kbd>Esc</kbd></button>
+      </div>
+    </div>
+  </dialog>
+  <script>document.write('<script src="app.js' + ver + '"><\/script><script src="quiz.js' + ver + '"><\/script>');</script>
 </body>
 
 </html>
