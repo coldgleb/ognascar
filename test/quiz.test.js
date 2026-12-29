@@ -83,3 +83,11 @@ test('настоящие трассы: названия как в листе, т
   assert.deepEqual(real(13).map(q => q.id).sort(), ['real|story|Bristol', 'real|story|Daytona']);
   assert.deepEqual(real(13).map(q => q.id), real(15).map(q => q.id), 'вопрос общий для обоих чемпионатов');
 });
+
+test('вопрос «кто на этой машине» есть в обоих чемпионатах, снимок из своей папки', () => {
+  for (const c of [13, 15]) {
+    const pics = quizQuestions(season({}, c), String(c)).filter(q => q.kind === 'pic');
+    assert.ok(pics.length, `NASCAR ${c}`);
+    assert.ok(pics.every(q => q.pic.startsWith(`cars/${c}/`)));
+  }
+});

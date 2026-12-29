@@ -150,7 +150,7 @@ function quizQuestions(D, c) {
 
   // машина на снимке и спонсоры настоящих машин
   const drove = D.entries.filter(e => e.driver && Object.values(e.on).some(Boolean));
-  if (conf.carPics) for (const num of new Set(drove.map(e => e.num))) {
+  if (conf.cars) for (const num of new Set(drove.map(e => e.num))) {
     const who = [...new Set(drove.filter(e => e.num === num).map(e => e.driver))];
     if (who.length === 1) add('pic', num, { q: 'Кто выступал на этой машине?', right: name(who[0]), wrong: shuffle(drove.map(e => name(e.driver))), pic: `cars/${c}/${encodeURIComponent(num)}.webp`, fact: `№${num}, ${drove.find(e => e.num === num).team}` });
   }
